@@ -262,14 +262,14 @@ Foundation を参照し、特定の UI に割り当てる。**Primitive を直�
 | `prefers-reduced-motion: reduce` | 止まったまま描く | 動かない | 非表示（止める物が無い） |
 
 > **自動で5秒を超えて動くものには、止める手段を置く（WCAG 2.2.2）。**
-> スイッチはネイティブのチェックボックス（`app/islands/HeroMotionToggle.tsx`）。
-> `:root:has(#hero-motion-toggle:checked)` が止めるので、**ハイドレーション前でも JS が無くても効く**。
-> island が足すのは `localStorage` の `hero-motion` への保存だけ。
+> スイッチはネイティブのチェックボックス（`app/islands/MotionToggle.tsx`）。
+> `:root:has(#motion-toggle:checked)` が止めるので、**ハイドレーション前でも JS が無くても効く**。
+> island が足すのは `localStorage` の `motion` への保存だけ。
 
 > **流す指定（`animation`）を `hono/css` に書かない。**
 > `animation` の一括指定は `animation-play-state: running` まで決める。`hono/css` は非レイヤーなので、
 > `components.css` の「止める」規則に**必ず勝ち、スイッチを押しても止まらなくなる**。
-> 帯の見た目は `hono/css`、流れは `components.css` の `.hero-band__track` に分けてある。
+> 帯の見た目は `hono/css`、流れは `components.css` の `.kinetic-band__track` に分けてある。
 
 帯の中身はページ下のカードとタグにリンクとして全部あるので、帯は `aria-hidden` の装飾として扱う。
 

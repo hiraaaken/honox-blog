@@ -3,14 +3,14 @@ import { useEffect, useRef } from "hono/jsx";
 // ─── 定数 ────────────────────────────────────────────────────────────────────
 
 /** 「動きを止める」の保存先。値は "paused" のときだけ置く */
-const STORAGE_KEY = "hero-motion";
+const STORAGE_KEY = "motion";
 
 /**
- * components.css の `:root:has(#hero-motion-toggle:checked)` がこの id を見て、
+ * components.css の `:root:has(#motion-toggle:checked)` がこの id を見て、
  * 帯とマスコットのアニメーションを止める。CSS だけで効くので、ハイドレーション前でも
  * JS が無くても止められる。この island が足すのは「次に来たときも止まっている」だけ
  */
-const TOGGLE_ID = "hero-motion-toggle";
+const TOGGLE_ID = "motion-toggle";
 
 // ─── ヘルパー ────────────────────────────────────────────────────────────────
 
@@ -36,11 +36,11 @@ const writePaused = (paused: boolean) => {
 /**
  * ヒーローの帯は 5 秒を超えて自動で流れ続けるので、止める手段を置く（WCAG 2.2.2）。
  *
- * スタイルは hono/css ではなく components.css の `.hero-motion*` に置く。
+ * スタイルは hono/css ではなく components.css の `.motion-toggle*` に置く。
  * island に hono/css を持たせると、hono を上げたときに後ろの island が
  * `<honox-island>` で包まれなくなる（CLAUDE.md「依存の固定」）。
  */
-export const HeroMotionToggle = () => {
+export const MotionToggle = () => {
   const toggleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -54,13 +54,13 @@ export const HeroMotionToggle = () => {
   };
 
   return (
-    <div class="hero-motion">
-      <label class="hero-motion__label">
+    <div class="motion-toggle">
+      <label class="motion-toggle__label">
         <input
           ref={toggleRef}
           id={TOGGLE_ID}
           type="checkbox"
-          class="hero-motion__input"
+          class="motion-toggle__input"
           onChange={onChange}
         />
         <span>動きを止める</span>

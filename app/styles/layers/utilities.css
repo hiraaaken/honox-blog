@@ -54,13 +54,13 @@
 }
 
 /* 帯は同じ1周を2つ並べてあるので、半分（=1周）送ると継ぎ目なく最初に戻る */
-@keyframes hero-band-left {
+@keyframes kinetic-band-left {
   to {
     translate: -50% 0;
   }
 }
 
-@keyframes hero-band-right {
+@keyframes kinetic-band-right {
   from {
     translate: -50% 0;
   }

@@ -1,6 +1,6 @@
 import { css, cx } from "hono/css";
 import { MascotIcon } from "@/components/ui/MascotIcon";
-import { HeroMotionToggle } from "@/islands/HeroMotionToggle";
+import { MotionToggle } from "@/islands/MotionToggle";
 import { buildMarquee, marqueeDuration } from "@/lib/hero-marquee";
 
 // ─── 型 ──────────────────────────────────────────────────────────────────────
@@ -130,7 +130,7 @@ const ghostBandClass = css`
   font-size: var(--hero-band-text-xl);
   line-height: 1;
   color: transparent;
-  -webkit-text-stroke: 1.5px var(--hero-band-ghost);
+  -webkit-text-stroke: 1.5px var(--kinetic-band-ghost);
 `;
 
 const inkBandClass = css`
@@ -139,13 +139,13 @@ const inkBandClass = css`
   top: 28%;
   rotate: 3deg;
   padding-block: var(--spacing-sm);
-  border-block: var(--border-width-thick) solid var(--hero-band-border);
-  background-color: var(--hero-band-ink-bg);
+  border-block: var(--border-width-thick) solid var(--kinetic-band-border);
+  background-color: var(--kinetic-band-ink-bg);
   font-size: var(--hero-band-text-lg);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: transparent;
-  -webkit-text-stroke: 1.5px var(--hero-band-ink-fg);
+  -webkit-text-stroke: 1.5px var(--kinetic-band-ink-fg);
 `;
 
 const accentBandClass = css`
@@ -154,14 +154,14 @@ const accentBandClass = css`
   top: 58%;
   rotate: -2.5deg;
   padding-block: var(--spacing-xs);
-  border-block: 3px solid var(--hero-band-border);
-  background-color: var(--hero-band-accent-bg);
-  color: var(--hero-band-accent-fg);
+  border-block: 3px solid var(--kinetic-band-border);
+  background-color: var(--kinetic-band-accent-bg);
+  color: var(--kinetic-band-accent-fg);
   font-size: var(--hero-band-text-md);
   letter-spacing: 0.03em;
 `;
 
-/** 流す指定（animation）は components.css の .hero-band__track が持つ。理由はそちら */
+/** 流す指定（animation）は components.css の .kinetic-band__track が持つ。理由はそちら */
 const trackClass = css`
   display: flex;
   width: max-content;
@@ -173,9 +173,9 @@ const trackClass = css`
 const Band = ({ text, direction, charsPerSecond, bandClass }: BandProps) => (
   <div class={bandClass}>
     <div
-      class={cx("hero-band__track", trackClass)}
+      class={cx("kinetic-band__track", trackClass)}
       data-direction={direction}
-      style={`--hero-band-duration: ${marqueeDuration(text, charsPerSecond)}s`}
+      style={`--kinetic-band-duration: ${marqueeDuration(text, charsPerSecond)}s`}
     >
       <span>{text}</span>
       <span>{text}</span>
@@ -226,7 +226,7 @@ export const Hero = ({ tags, titles }: HeroProps) => {
           <Band text={titleText} direction="left" charsPerSecond={4} bandClass={accentBandClass} />
         )}
       </div>
-      <HeroMotionToggle />
+      <MotionToggle />
     </div>
   );
 };
