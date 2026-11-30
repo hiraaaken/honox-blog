@@ -40,7 +40,10 @@ export default createRoute(async (c) => {
 
   return c.render(
     <>
-      <Hero />
+      <Hero
+        tags={tags.map(({ tag }) => tag)}
+        titles={posts.slice(0, 3).map(({ title }) => title)}
+      />
       <section class={homeContainerClass}>
         {/* Main Content Column */}
         <div class={mainContentClass}>

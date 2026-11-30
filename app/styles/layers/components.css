@@ -108,27 +108,34 @@
   --toc-fab-shadow: var(--shadow-md);
   --toc-fab-radius: var(--round-full);
 
-  /* --- Hero --- */
+  /* --- Hero（キネティック・タイポグラフィ） ---
+     大きな見出しの下を、斜めの帯が逆向きに流れる。奥から順に
+       輪郭だけの大文字 → 墨の帯（タグ） → マスコット → ライムの帯（新着）
+     と重ね、マスコットを帯のあいだに挟んで奥行きを作る */
   --hero-padding-top: clamp(6.5rem, 11vw, 9rem);
-  --hero-padding-bottom: clamp(1rem, 4vw, 4.5rem);
-  --hero-title-font-size: clamp(1.5rem, 4.2vw, 62px);
+  --hero-title-font-size: clamp(2.75rem, 9vw, 104px);
   --hero-description-font-size: clamp(var(--text-sm), 1.4vw, var(--text-lg));
-  --hero-letter-spacing: -0.02em;
-  --hero-line-height: 1.2;
-  --hero-mascot-size: clamp(118px, 17vw, 240px);
+  --hero-letter-spacing: -0.045em;
+  --hero-line-height: 0.92;
+  --hero-mascot-size: clamp(150px, 22vw, 280px);
 
-  /* 色は Foundation（tokens.css）が持つ。ここは合成値だけを組む */
-  --speech-bubble-border: var(--border-width-thick) solid var(--color-speech-bubble-border);
-  --color-speech-bubble-shadow: var(--shadow);
-  --speech-bubble-shadow: 4px 4px 0 var(--color-speech-bubble-shadow);
+  /* 帯を流す舞台の高さ。マスコットの足元はここに沈む */
+  --hero-band-zone: clamp(10rem, 21vw, 15rem);
+  --hero-band-text-lg: clamp(2rem, 4.2vw, 3.4rem);
+  --hero-band-text-md: clamp(1.4rem, 3vw, 2.5rem);
+  --hero-band-text-xl: clamp(4.5rem, 12vw, 9.5rem);
 
-  --thought-bubble-size-lg: clamp(20px, 2.4vw, 32px);
-  --thought-bubble-size-sm: clamp(11px, 1.4vw, 18px);
-  --thought-bubble-shadow-lg: 3px 3px 0 var(--color-speech-bubble-shadow);
-  --thought-bubble-shadow-sm: 2px 2px 0 var(--color-speech-bubble-shadow);
-  --thought-bubble-delay-sm: 0s;
-  --thought-bubble-delay-lg: 0.2s;
-  --speech-bubble-delay: 0.3s;
+  --hero-band-ink-bg: var(--band-ink);
+  --hero-band-ink-fg: var(--band-paper);
+  --hero-band-accent-bg: var(--accent);
+  --hero-band-accent-fg: var(--on-accent);
+  --hero-band-border: var(--edge);
+  /* 輪郭だけの大文字は読ませるものではない。区切り線と同じ強さで地に沈める */
+  --hero-band-ghost: var(--rule);
+
+  /* --- Mascot --- */
+  --mascot-breath-duration: 3.2s;
+  --mascot-blink-duration: 5s;
 
   /* --- Focus Ring --- */
   /* ライムは地に対してライトで 1.18 しかなく、線に単独で使うと消える。
@@ -193,4 +200,99 @@
   :root[data-theme="dark"] [data-theme-option="dark"]:hover {
     color: var(--color-theme-switch-selected-foreground);
   }
+}
+
+/* --- Hero の帯（流れる部分） ---
+   流す指定は hono/css に置かない。hono/css は非レイヤーで、animation の一括指定が
+   animation-play-state: running まで決めてしまい、下の「動きを止める」に必ず勝つ */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-band__track {
+    animation: hero-band-left var(--hero-band-duration, 40s) linear infinite;
+  }
+
+  .hero-band__track[data-direction="right"] {
+    animation-name: hero-band-right;
+  }
+}
+
+/* --- Hero Motion Toggle（island。hono/css を持たせない理由は HeroMotionToggle.tsx） ---
+   ラベル全体が押せる範囲になり、24px 四方を超える（WCAG 2.5.8）。
+   色はカードと同じ面と輪郭なので、両テーマで形が立つ */
+.hero-motion {
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding: var(--spacing-sm) clamp(1rem, 5vw, 2rem) 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hero-motion__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: var(--size-1000);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border: var(--border-width-thick) solid var(--color-card-border);
+  border-radius: var(--round-pill);
+  background-color: var(--color-card-background);
+  color: var(--color-card-foreground);
+  font-size: var(--text-body-sm);
+  font-weight: var(--font-bold);
+  cursor: pointer;
+}
+
+/* フォーカスはラベルではなく中の input に来る。見えるのはラベルなので、そこに環を出す */
+.hero-motion__label:has(:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: var(--focus-ring-halo);
+}
+
+.hero-motion__input {
+  width: var(--size-450);
+  height: var(--size-450);
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: inherit;
+}
+
+.hero-motion__input:focus-visible {
+  outline: none;
+}
+
+/* 動きを減らす設定では最初から何も自動で動かないので、スイッチ自体が要らない */
+@media (prefers-reduced-motion: reduce) {
+  .hero-motion {
+    display: none;
+  }
+}
+
+/* --- Mascot ---
+   息をするように足元を支点に伸び縮みし、ときどきまばたきする。
+   transform-box: fill-box で、SVG の中でも自分の箱を基準に変形させる */
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-body {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: mascot-breath var(--mascot-breath-duration) var(--ease-standard) infinite;
+  }
+
+  .mascot-eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mascot-blink var(--mascot-blink-duration) linear infinite;
+  }
+
+  /* 触ると跳ねる。情報は持たないので、ホバーできない環境では無くてよい */
+  @media (hover: hover) {
+    svg:hover .mascot-body {
+      animation: mascot-hop var(--duration-panel) var(--ease-bounce);
+    }
+  }
+}
+
+/* 「動きを止める」。帯もマスコットもその場で止める（位置は戻さない）。
+   チェックボックスは JS 無しでも効くので、ハイドレーション前でも止められる */
+:root:has(#hero-motion-toggle:checked) :is(.hero-band__track, .mascot-body, .mascot-eye) {
+  animation-play-state: paused;
 }
