@@ -53,6 +53,16 @@ const postCardClass = css`
     display: inline-block;
     flex: 1;
   }
+
+  /* コマが入ってくるように、画面に入るときだけ一度ポンと出る。
+     スクロールに連動するので自動では動かず、戻せば戻る */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: panel-pop linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
 `;
 
 const postCardTitleClass = css`

@@ -1,5 +1,75 @@
 import { css } from "hono/css";
 import { MascotIcon } from "@/components/ui/MascotIcon";
+import { HeroScene } from "@/islands/HeroScene";
+
+/**
+ * ヒーロー全体の舞台。奥から順に
+ *   ::before トーン（網点） → ::after 集中線 → 3D の飾り（canvas） → マスコットと吹き出し
+ * を重ねて奥行きを作る。トーンと集中線は CSS だけなので、WebGL が無くても残る。
+ * はみ出しは clip で封じる（hidden はスクロールコンテナを作る。design-system.md）
+ */
+const heroStageClass = css`
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  /* ヘッダーの裏まで舞台を伸ばす。中身の位置は heroSection の padding が決める */
+  padding-bottom: var(--spacing-md);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  &::before {
+    background-image: radial-gradient(var(--hero-tone-dot) 1.2px, transparent 1.6px);
+    background-size: var(--hero-tone-pitch) var(--hero-tone-pitch);
+    mask-image: radial-gradient(ellipse 70% 60% at 30% 70%, black, transparent 75%);
+  }
+
+  &::after {
+    background-image: repeating-conic-gradient(
+      from 0deg at var(--hero-focus-x) var(--hero-focus-y),
+      var(--hero-focus-line) 0deg 0.9deg,
+      transparent 0.9deg 5deg
+    );
+    /* 中心を空けて外へ濃くし、舞台の下端では消して、下のコンテンツとの境目を作らない */
+    mask-image:
+      radial-gradient(
+        circle at var(--hero-focus-x) var(--hero-focus-y),
+        transparent 28%,
+        black 70%
+      ),
+      linear-gradient(black 65%, transparent);
+    mask-composite: intersect;
+  }
+
+  /* スクロールに合わせて層ごとに違う速さで流し、奥行きを出す。
+     操作に連動する動きなので一時停止の対象ではないが、動きを減らす設定では止める */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      &::before {
+        animation: hero-depth-far linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 100vh;
+      }
+
+      &::after {
+        animation: hero-depth-near linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 100vh;
+      }
+    }
+  }
+
+  @container (max-width: 720px) {
+    --hero-focus-x: 50%;
+    --hero-focus-y: 38%;
+  }
+`;
 
 const heroSectionClass = css`
   max-width: var(--content-max-width);
@@ -20,6 +90,8 @@ const heroSectionClass = css`
 `;
 
 const heroIconClass = css`
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   height: 100%;
@@ -36,6 +108,7 @@ const heroIconClass = css`
 
 const speechBubbleClass = css`
   position: relative;
+  z-index: 1;
 
   &::before,
   &::after {
@@ -126,22 +199,25 @@ const heroDescriptionClass = css`
 
 export const Hero = () => {
   return (
-    <section class={heroSectionClass}>
-      <div class={heroIconClass}>
-        <MascotIcon />
-      </div>
-      <div class={speechBubbleClass}>
-        <div class={speechBubbleBodyClass}>
-          <h1 class={heroTitleClass}>
-            <span>Hello,</span>
-            <span>I'm Hiraaaken.</span>
-          </h1>
-          <p class={heroDescriptionClass}>
-            I'm a software engineer. <br />
-            I write about programming, technology, and my thoughts.
-          </p>
+    <div class={heroStageClass}>
+      <section class={heroSectionClass}>
+        <div class={heroIconClass}>
+          <MascotIcon />
         </div>
-      </div>
-    </section>
+        <div class={speechBubbleClass}>
+          <div class={speechBubbleBodyClass}>
+            <h1 class={heroTitleClass}>
+              <span>Hello,</span>
+              <span>I'm Hiraaaken.</span>
+            </h1>
+            <p class={heroDescriptionClass}>
+              I'm a software engineer. <br />
+              I write about programming, technology, and my thoughts.
+            </p>
+          </div>
+        </div>
+      </section>
+      <HeroScene />
+    </div>
   );
 };

@@ -34,3 +34,62 @@
     scale: 1;
   }
 }
+
+@keyframes mascot-breath {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1.02 0.975;
+  }
+}
+
+/* 5 秒のうち最後の一瞬だけ閉じる。ほとんどの時間は開いている */
+@keyframes mascot-blink {
+  0%,
+  94%,
+  100% {
+    scale: 1 1;
+  }
+  97% {
+    scale: 1 0.1;
+  }
+}
+
+@keyframes mascot-hop {
+  40% {
+    scale: 0.94 1.08;
+    translate: 0 -6%;
+  }
+}
+
+/* ヒーローの奥行き。遠い層（トーン）ほどゆっくり、近い層（集中線）ほど速く流れる */
+@keyframes hero-depth-far {
+  to {
+    translate: 0 18%;
+  }
+}
+
+@keyframes hero-depth-near {
+  to {
+    translate: 0 35%;
+    opacity: 0;
+  }
+}
+
+/* 記事カードがコマとして画面に入ってくる。隠す状態を from に置くので、
+   アニメーションが効かない環境では素の見える状態のまま。
+   画面の下端に掛かったカードが薄いまま読まされないよう、範囲は短く（PostCard.tsx） */
+@keyframes panel-pop {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    rotate: -1.5deg;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}

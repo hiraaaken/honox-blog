@@ -230,6 +230,59 @@ Foundation を参照し、特定の UI に割り当てる。**Primitive を直�
 
 ---
 
+## ヒーローの舞台（漫画の奥行き）
+
+ホームのヒーローは奥から順に4層を重ねる。
+
+| 層 | 実装 | JS |
+|---|---|---|
+| トーン（網点） | `Hero.tsx` の `::before` | 不要 |
+| 集中線 | `Hero.tsx` の `::after`。焦点は吹き出しの中心 | 不要 |
+| 3D の飾り | `app/islands/HeroScene.tsx` → `app/lib/hero-scene/scene.ts`（three.js） | 要 |
+| マスコットと吹き出し | 既存。マスコットは CSS で呼吸・まばたき | 不要 |
+
+トーンと集中線はスクロール駆動アニメーションで層ごとに違う速さで流す。WebGL が無くても、
+JS を切っていても、CSS の2層は残る。
+
+### three.js は「来た人だけ」読み込む
+
+- `scene.ts` は island から**動的 import** する。three.js は別チャンク（約 143 kB gzip）になり、ホームでしか読まれない
+- `import.meta.env.SSR` で import() ごと落とし、Worker のバンドルに three.js を入れない
+- WebGL2 が無い・Save-Data のときは読み込まない（`resolveSceneMode` が `"off"` を返す）
+
+### 3D の色はテーマ不変の色の島
+
+`--hero-scene-ink / paper / accent / pop`（`components.css`）。白い紙にインクの輪郭（裏返した殻）を
+回すので、ダーク地でも輪郭が形を定義する（マスコットと同じ原理）。
+**JS 側に色を書かない。** `scene.ts` が CSS の値を読み、2D キャンバスに一度塗って sRGB に解決させる
+（three.js は `oklch()` を解釈できない）。
+
+### 動きと止め方
+
+| 条件 | 3D | マスコット | スイッチ |
+|---|---|---|---|
+| 既定 | 動く（ポインタに追従・スクロールで奥へ） | 呼吸・まばたき | 表示 |
+| 「動きを止める」 | 最後の1枚で止める | `animation-play-state: paused` | 表示 |
+| `prefers-reduced-motion: reduce` | 1枚だけ描く | 動かない | 非表示（止める物が無い） |
+
+> **自動で5秒を超えて動くものには、止める手段を置く（WCAG 2.2.2）。**
+> スイッチはネイティブのチェックボックス。CSS の `:root:has(#hero-motion-toggle:checked)` が
+> マスコットを止めるので、**ハイドレーション前でも JS が無くても効く**。
+> 状態は `localStorage` の `hero-motion` に保存する。
+
+3D は `aria-hidden` でフォーカスも受けない（純粋な装飾）。画面外では IntersectionObserver で描画を止める。
+
+> **`HeroScene` に `hono/css` を持たせない。** スタイルは `components.css` の `.hero-scene*` / `.hero-motion*`。
+> 「切り替えを island にしない」と同じ理由で、hono を上げたときに後ろの island を巻き込まないため。
+
+### 記事カードはコマとして入ってくる
+
+`panel-pop`（`utilities.css`）を `animation-timeline: view()` で一度だけ。範囲は `entry 0% entry 40%` と短くし、
+画面の下端に掛かったカードが薄いまま読まされないようにしている。隠す状態を `from` に置くので、
+非対応環境・動きを減らす設定では素の状態で見える。
+
+---
+
 ## 横漏れを封じるときは `clip`。`hidden` を使わない
 
 記事の目次は `scroll-target-group` と `:target-current` で、JS なしにアクティブな見出しを出し分けている。

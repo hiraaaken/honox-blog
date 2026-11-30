@@ -130,6 +130,27 @@
   --thought-bubble-delay-lg: 0.2s;
   --speech-bubble-delay: 0.3s;
 
+  /* --- Hero Stage（トーン・集中線・3D の飾り） ---
+     トーンと集中線はインクを薄めて引く。地に沈むのが正しい（読ませるものではない）。
+     集中線の焦点は吹き出しの中心に合わせる */
+  --hero-tone-dot: color-mix(in oklch, var(--ink) 14%, transparent);
+  --hero-tone-pitch: 14px;
+  --hero-focus-line: color-mix(in oklch, var(--ink) 5%, transparent);
+  --hero-focus-x: 64%;
+  --hero-focus-y: 55%;
+
+  /* 3D の飾りは吹き出しと同じくテーマ不変の色の島。白い紙にインクの輪郭を回すので、
+     ダーク地でも輪郭が形を定義する（マスコットと同じ原理）。
+     scene.ts が読んで three.js の色に変換する。JS 側に色を書かない */
+  --hero-scene-ink: var(--color-speech-bubble-border);
+  --hero-scene-paper: var(--speech-bubble-bg);
+  --hero-scene-accent: var(--accent);
+  --hero-scene-pop: oklch(0.72 0.17 293);
+
+  /* --- Mascot --- */
+  --mascot-breath-duration: 3.2s;
+  --mascot-blink-duration: 5s;
+
   /* --- Focus Ring --- */
   /* ライムは地に対してライトで 1.18 しかなく、線に単独で使うと消える。
      design-system.md「塗りが地に沈むなら、輪郭が形を定義する」に従って環を回す。
@@ -193,4 +214,119 @@
   :root[data-theme="dark"] [data-theme-option="dark"]:hover {
     color: var(--color-theme-switch-selected-foreground);
   }
+}
+
+/* --- Hero Scene（island。hono/css を持たせない理由は HeroScene.tsx） --- */
+
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.hero-scene__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--duration-panel) var(--ease-out);
+}
+
+.hero-scene__canvas[data-ready] {
+  opacity: 1;
+}
+
+/* 動きを止めるスイッチ。ヒーローの右下に、吹き出しと同じ紙とインクで置く。
+   ラベル全体が押せる範囲になり、24px 四方を超える（WCAG 2.5.8） */
+.hero-motion {
+  position: relative;
+  z-index: 1;
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 5vw, 2rem);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hero-motion__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: var(--size-1000);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border: var(--speech-bubble-border);
+  border-radius: var(--round-pill);
+  background-color: var(--speech-bubble-bg);
+  color: var(--speech-bubble-fg);
+  box-shadow: var(--thought-bubble-shadow-lg);
+  font-size: var(--text-body-sm);
+  font-weight: var(--font-bold);
+  cursor: pointer;
+  transition:
+    translate var(--duration-hover) var(--ease-bounce),
+    box-shadow var(--duration-hover) var(--ease-bounce);
+}
+
+@media (hover: hover) {
+  .hero-motion__label:hover {
+    translate: 1px 1px;
+    box-shadow: var(--thought-bubble-shadow-sm);
+  }
+}
+
+/* フォーカスはラベルではなく中の input に来る。見えるのはラベルなので、そこに環を出す */
+.hero-motion__label:has(:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: var(--focus-ring-halo);
+}
+
+.hero-motion__input {
+  width: var(--size-450);
+  height: var(--size-450);
+  margin: 0;
+  accent-color: var(--color-speech-bubble-border);
+  cursor: inherit;
+}
+
+.hero-motion__input:focus-visible {
+  outline: none;
+}
+
+/* 動きを減らす設定では最初から何も自動で動かないので、スイッチ自体が要らない */
+@media (prefers-reduced-motion: reduce) {
+  .hero-motion {
+    display: none;
+  }
+}
+
+/* --- Mascot ---
+   息をするように足元を支点に伸び縮みし、ときどきまばたきする。
+   transform-box: fill-box で、SVG の中でも自分の箱を基準に変形させる */
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-body {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: mascot-breath var(--mascot-breath-duration) var(--ease-standard) infinite;
+  }
+
+  .mascot-eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mascot-blink var(--mascot-blink-duration) linear infinite;
+  }
+
+  /* 触ると跳ねる。情報は持たないので、ホバーできない環境では無くてよい */
+  @media (hover: hover) {
+    svg:hover .mascot-body {
+      animation: mascot-hop var(--duration-panel) var(--ease-bounce);
+    }
+  }
+}
+
+/* 「動きを止める」。ヒーローの CSS アニメーションをその場で止める。
+   チェックボックスは JS 無しでも効くので、ハイドレーション前でも止められる */
+:root:has(#hero-motion-toggle:checked) :is(.mascot-body, .mascot-eye) {
+  animation-play-state: paused;
 }
