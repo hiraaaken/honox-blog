@@ -32,7 +32,7 @@ Node と pnpm のバージョンは `vp` が `package.json` の `devEngines.runt
 ### 依存の固定
 
 - `hono` は `4.11.7` に固定している。4.11.8 以降は jsx の `Context.Provider` が非同期の子の描画が終わるまで値を戻さなくなり、honox が `hono/css` を使う island の後ろに並ぶ island を `<honox-island>` で包まなくなる（`/about` の `TechStackTag` がハイドレートされない）。上げるときは `vp run build && vp run check:build` が通るか確認する（CI でも走る）
-- `three` はホームのヒーロー（`app/lib/hero-scene/scene.ts`）だけが動的 import で使う。サーバのバンドルや他のページに入れない（design-system.md「ヒーローの舞台」）
+- `three` はホームのヒーロー（`app/lib/hero-scene/`）だけが動的 import で使う。WebGPU 版（`three/webgpu` / `three/tsl`）から import し、通常版の `three` と混ぜない（同じクラスが2つ読まれる）。サーバのバンドルや他のページに入れない（design-system.md「ヒーローの舞台」）
 - `shiki` / `@shikijs/rehype` は 3 系に留めている。4 系ではネストした CSS のコード例のハイライトが崩れる
 
 ### 整形の対象外

@@ -298,6 +298,43 @@
   opacity: 1;
 }
 
+/* --- Hero Mascot（丸い穴から顔を出す。About のアイコンと同じ構図） ---
+   これは 3D を描けないときの姿。3D は同じ箱を読んで、同じ位置に穴とマスコットを描く（mascot-model.ts）。
+   縁は吹き出しと同じ紙とインク、内側は奥へ沈む黒 */
+.hero-mascot__hole {
+  aspect-ratio: 1;
+  border-radius: var(--round-full);
+  overflow: clip;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--hero-scene-ink) 92%, var(--hero-scene-paper)) 0%,
+    color-mix(in oklab, var(--hero-scene-ink) 70%, black) 72%
+  );
+  border: var(--size-150) solid var(--hero-scene-paper);
+  box-shadow:
+    0 0 0 var(--border-width-thick) var(--hero-scene-ink),
+    inset 0 0 0 var(--border-width-thick) var(--hero-scene-ink);
+  transition: opacity var(--duration-panel) var(--ease-out);
+
+  > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* 3D のマスコットが描けたら、こちらは見た目だけ隠す。箱は残して 3D の位置合わせに使い、
+   読み上げの名前（SVG の role="img" / aria-label）もこちらが持ち続ける。
+   canvas と同じ速さで入れ替えるので、穴が重なったまま 2D から 3D に移る */
+.hero-stage:has(.hero-scene__canvas[data-mascot][data-ready]) .hero-mascot__hole {
+  opacity: 0;
+
+  /* 見えない SVG を動かし続けない */
+  & :is(.mascot-body, .mascot-eye) {
+    animation: none;
+  }
+}
+
 /* 動きを止めるスイッチ。ヒーローの右下の隅に、吹き出しと同じ紙とインクの丸いアイコンで置く。
    チェックボックスは隠して、ラベル全体を押せる範囲にする。32px 四方で 24px を超える（WCAG 2.5.8）。
    舞台に重ねて置くので、ヒーローの高さを押し広げない */

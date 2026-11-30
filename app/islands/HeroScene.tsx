@@ -25,7 +25,9 @@ const TOGGLE_ID = "hero-motion-toggle";
  */
 const loadScene = import.meta.env.SSR ? null : () => import("@/lib/hero-scene/scene");
 
-const hasWebGL = (): boolean => {
+type NavigatorWithGpu = Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } };
+
+const hasWebGL2 = (): boolean => {
   try {
     const gl = document.createElement("canvas").getContext("webgl2");
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
@@ -33,6 +35,23 @@ const hasWebGL = (): boolean => {
   } catch {
     return false;
   }
+};
+
+/**
+ * WebGPURenderer は WebGPU が無ければ WebGL2 で描くので、どちらかがあれば読み込む。
+ * navigator.gpu があってもアダプタが取れないことがある（GPU が無効・ブロックリスト入り）。
+ * そこで WebGL2 も無いなら描けないので、three.js を読みに行く前にアダプタまで確かめる
+ */
+const detectGpu = async (): Promise<boolean> => {
+  const { gpu } = navigator as NavigatorWithGpu;
+  if (gpu) {
+    try {
+      if (await gpu.requestAdapter()) return true;
+    } catch {
+      // 取れなければ WebGL2 を見る
+    }
+  }
+  return hasWebGL2();
 };
 
 const readPaused = (): boolean => {
@@ -55,11 +74,12 @@ const writePaused = (paused: boolean) => {
 // ─── コンポーネント ──────────────────────────────────────────────────────────
 
 /**
- * ヒーロー背後の 3D の飾りと、動きを止めるスイッチ。
+ * ヒーローの 3D（背後の飾りとマスコット）と、動きを止めるスイッチ。
  *
  * 飾りは純粋に装飾なので aria-hidden にし、フォーカスも受けない。
- * three.js は動的 import で別チャンクにしてあり、WebGL が無い・Save-Data のときは
- * 読み込まない（サーバで描くコマ割りだけが残る）。
+ * マスコットも 3D で描き、描けたら SVG を見た目だけ隠す（読み上げの名前は SVG が持ち続ける）。
+ * three.js は動的 import で別チャンクにしてあり、WebGPU も WebGL2 も無い・Save-Data のときは
+ * 読み込まない（サーバで描くコマ割りと SVG のマスコットが残る）。
  *
  * 5 秒を超えて自動で動き続けるので、止める手段を必ず置く（WCAG 2.2.2）。
  * スタイルは hono/css ではなく components.css に置く（CLAUDE.md「依存の固定」の理由で、
@@ -79,25 +99,38 @@ export const HeroScene = () => {
     toggle.checked = toggle.checked || readPaused();
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const mode = resolveSceneMode({
-      webgl: hasWebGL(),
-      saveData: (navigator as NavigatorWithConnection).connection?.saveData === true,
-      reducedMotion: reduce.matches,
-    });
+    // 差し替えるマスコットの穴。同じ舞台（.hero-stage）の中から探し、位置と大きさを採る
+    const mascot = canvas.closest(".hero-stage")?.querySelector(".hero-mascot__hole") ?? null;
 
     let disposed = false;
-    if (mode !== "off" && loadScene) {
-      loadScene()
-        .then(({ mountHeroScene }) => {
-          if (disposed) return;
-          handleRef.current = mountHeroScene(canvas, { mode, paused: toggle.checked });
-          canvas.dataset.ready = "";
-        })
-        .catch((error: unknown) => {
-          // 飾りが出ないだけで、ページは読める
-          console.error("ヒーローの 3D を表示できませんでした", error);
+    detectGpu()
+      .then((gpu) => {
+        const mode = resolveSceneMode({
+          gpu,
+          saveData: (navigator as NavigatorWithConnection).connection?.saveData === true,
+          reducedMotion: reduce.matches,
         });
-    }
+        if (disposed || mode === "off" || !loadScene) return null;
+        return loadScene().then(({ mountHeroScene }) =>
+          mountHeroScene(canvas, { mode, paused: toggle.checked, mascot }),
+        );
+      })
+      .then((handle) => {
+        if (!handle) return;
+        if (disposed) {
+          handle.dispose();
+          return;
+        }
+        handleRef.current = handle;
+        canvas.dataset.backend = handle.backend;
+        // CSS がこれを見て SVG のマスコットを隠す（components.css）
+        if (handle.hasMascot) canvas.dataset.mascot = "";
+        canvas.dataset.ready = "";
+      })
+      .catch((error: unknown) => {
+        // 3D が出ないだけで、ページは読める（コマ割りと SVG のマスコットが残る）
+        console.error("ヒーローの 3D を表示できませんでした", error);
+      });
 
     // 途中で「動きを減らす」に切り替えた人にも従う
     const onReduceChange = () => handleRef.current?.setPaused(toggle.checked || reduce.matches);

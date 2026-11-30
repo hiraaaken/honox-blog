@@ -50,7 +50,8 @@ export interface Vec3 {
 export type SceneMode = "animate" | "static" | "off";
 
 export interface SceneEnvironment {
-  webgl: boolean;
+  /** WebGPU か WebGL2 が使える（WebGPURenderer はどちらでも描ける） */
+  gpu: boolean;
   /** 通信量の節約（Save-Data）を求めている */
   saveData: boolean;
   /** prefers-reduced-motion: reduce */
@@ -67,8 +68,8 @@ export type Approach = (current: number, target: number, rate: number, dt: numbe
 
 // ─── 実装 ────────────────────────────────────────────────────────────────────
 
-export const resolveSceneMode: ResolveSceneMode = ({ webgl, saveData, reducedMotion }) => {
-  if (!webgl || saveData) return "off";
+export const resolveSceneMode: ResolveSceneMode = ({ gpu, saveData, reducedMotion }) => {
+  if (!gpu || saveData) return "off";
   return reducedMotion ? "static" : "animate";
 };
 

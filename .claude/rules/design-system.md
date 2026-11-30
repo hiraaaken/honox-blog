@@ -237,11 +237,12 @@ Foundation を参照し、特定の UI に割り当てる。**Primitive を直�
 | 層 | 実装 | JS |
 |---|---|---|
 | コマ割り | `app/components/HeroPanels.tsx`（サーバで描く SVG） | 不要 |
-| 3D の飾り | `app/islands/HeroScene.tsx` → `app/lib/hero-scene/scene.ts`（three.js） | 要 |
-| マスコットと吹き出し | 既存。マスコットは CSS で呼吸・まばたき | 不要 |
+| 3D の飾り | `app/islands/HeroScene.tsx` → `app/lib/hero-scene/scene.ts`（three.js の WebGPU 版） | 要 |
+| 穴から顔を出すマスコット | 3D: `app/lib/hero-scene/mascot-model.ts`。描けないときは `Hero.tsx` の SVG を CSS の穴に収める | 3D は要 |
+| 吹き出し | `Hero.tsx` | 不要 |
 
 コマ割りはスクロール駆動アニメーションで手前より遅く流し、奥にあるように見せる。
-WebGL が無くても、JS を切っていても、コマ割りは残る。
+GPU が無くても、JS を切っていても、コマ割りと SVG のマスコットは残る。
 
 ### コマ割りは輪郭が形を定義する
 
@@ -258,9 +259,44 @@ WebGL が無くても、JS を切っていても、コマ割りは残る。
 
 ### three.js は「来た人だけ」読み込む
 
-- `scene.ts` は island から**動的 import** する。three.js は別チャンク（約 143 kB gzip）になり、ホームでしか読まれない
+- `scene.ts` は island から**動的 import** する。three.js は別チャンク（約 232 kB gzip）になり、ホームでしか読まれない
+  - WebGPU 版（`three/webgpu`）は通常版（約 141 kB）より 9 割ほど重い。これを払うのは GPU が使える閲覧者だけ
 - `import.meta.env.SSR` で import() ごと落とし、Worker のバンドルに three.js を入れない
-- WebGL2 が無い・Save-Data のときは読み込まない（`resolveSceneMode` が `"off"` を返す）
+- WebGPU のアダプタが取れず WebGL2 も無い・Save-Data のときは読み込まない（`resolveSceneMode` が `"off"` を返す）
+  - `navigator.gpu` があってもアダプタが取れないことがある。存在だけで判断すると、描けないのに three.js を落としてくる
+
+### WebGPU で描き、無ければ WebGL2 に落ちる
+
+`WebGPURenderer` を使う。WebGPU が使えなければ同じコードのまま WebGL2 で描く。
+Firefox は WebGPU が標準で無効なので、そこでは WebGL2 になる（[caniuse](https://caniuse.com/webgpu)、
+[web-features: Baseline は Firefox で止まっている](https://web-platform-dx.github.io/web-features-explorer/features/webgpu/)）。
+どちらで描いているかは canvas の `data-backend`（`webgpu` / `webgl`）に出る。
+
+- 初期化は非同期（`await renderer.init()`）。`mountHeroScene` は Promise を返す
+- マスコットの塗りは TSL（`three/tsl`）で書く。同じノードが WGSL にも GLSL にもなる
+- 飾りは旧来の `MeshToonMaterial` のまま。`WebGPURenderer` がノードに読み替える
+
+> **この開発環境（ヘッドレスの SwiftShader）では、WebGPU の canvas を画面に出せない。**
+> 提示した途端に GPU のインスタンスが落ちる（素の WebGPU でも同じ）。描画先をテクスチャにすれば描けるので、
+> マスコットの見た目はテクスチャに描いて読み戻して確かめた。ページ全体の WebGPU 表示は実機のブラウザで見る。
+
+### マスコットは丸い穴から顔を出す
+
+About のアイコンと同じ構図。舞台の面に丸い穴が開いていて、胴は穴の中、頭と頬杖の腕は面より手前に出る。
+
+- 穴の位置と大きさは `.hero-mascot__hole`（正方形の箱）から採る。viewBox をこの箱に収めたときの内接円が穴（`HOLE`）。
+  3D の座標は viewBox の値そのままなので、SVG と同じ所に描ける
+- 面（z = 0）より奥にあるものは、穴の外では隠す。**色を書かずに深度だけを書くドーナツ**を面に置き、最初に描く。
+  canvas は透明なので、隠れた所はページ（コマ割り）がそのまま見える
+- ドーナツの内側は縁の外周に合わせる。縁の外側のインクの線は、裏返した殻ではなく面のわずかに手前の平たい輪で描く
+  （殻の外側は面の高さにあり、ドーナツに隠れて消える）
+- 3D が描けたら CSS の穴と SVG は `opacity: 0` で見た目だけ隠す。読み上げの名前は SVG が持ち続ける
+
+> **黒は線形の色空間で混ぜると一気に明るくなる。** TSL の `mix()` は three.js の作業空間（線形）で混ぜる。
+> インクに白を 14% 混ぜただけで sRGB では `#1E1E1E` → `#6C6C6C` のグレーになり、胴が灰色に見えた。比は数 % に留める。
+
+> **回転体（`LatheGeometry`）の輪郭は下から上へ並べる。** 逆に並べると面が裏返り、塗りが裏面として捨てられて
+> 白い縁取りの殻だけが見える（胴が白く抜けた）。
 
 ### 3D の色はテーマ不変の色の島
 
@@ -273,9 +309,12 @@ WebGL が無くても、JS を切っていても、コマ割りは残る。
 
 | 条件 | 3D | マスコット | スイッチ |
 |---|---|---|---|
-| 既定 | 動く（ポインタに追従・スクロールで奥へ） | 呼吸・まばたき | 一時停止のアイコン |
-| 「動きを止める」 | 最後の1枚で止める | `animation-play-state: paused` | 再生のアイコン |
-| `prefers-reduced-motion: reduce` | 1枚だけ描く | 動かない | 非表示（止める物が無い） |
+| 既定 | 動く（ポインタに追従・スクロールで奥へ） | 8 秒ごとに左右を見回す・呼吸・まばたき | 一時停止のアイコン |
+| 「動きを止める」 | 最後の1枚で止める | 3D はその姿勢で止まる。SVG は `animation-play-state: paused` | 再生のアイコン |
+| `prefers-reduced-motion: reduce` | 1枚だけ描く | 正面を向いて止まる | 非表示（止める物が無い） |
+
+見回す・まばたき・呼吸の時刻の関数は `app/lib/hero-scene/mascot.ts`（純粋関数、単体テストあり）。
+まばたきと呼吸の周期・振れ幅は CSS の `mascot-blink` / `mascot-breath` に揃えてある。
 
 > **自動で5秒を超えて動くものには、止める手段を置く（WCAG 2.2.2）。**
 > スイッチはネイティブのチェックボックス。CSS の `:root:has(#hero-motion-toggle:checked)` が

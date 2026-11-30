@@ -1,4 +1,4 @@
-import { css } from "hono/css";
+import { css, cx } from "hono/css";
 import { HeroPanels } from "@/components/HeroPanels";
 import { MascotIcon } from "@/components/ui/MascotIcon";
 import { HeroScene } from "@/islands/HeroScene";
@@ -43,12 +43,10 @@ const heroIconClass = css`
   height: 100%;
   width: 100%;
 
-  /* 大きさはここで決める。比率は SVG の intrinsic size (203x150) と同じなので
-     絵の構図は変わらない */
-  > svg {
+  /* 大きさはここで決める。マスコットは丸い穴（正方形の箱）から顔を出す。
+     色と穴の描き方は components.css の .hero-mascot__hole */
+  > .hero-mascot__hole {
     width: var(--hero-mascot-size);
-    height: auto;
-    aspect-ratio: 203 / 150;
   }
 `;
 
@@ -145,11 +143,14 @@ const heroDescriptionClass = css`
 
 export const Hero = () => {
   return (
-    <div class={heroStageClass}>
+    // hero-stage / hero-mascot は island と components.css が探す目印（3D のマスコットへの差し替え）
+    <div class={cx(heroStageClass, "hero-stage")}>
       <HeroPanels />
       <section class={heroSectionClass}>
-        <div class={heroIconClass}>
-          <MascotIcon />
+        <div class={cx(heroIconClass, "hero-mascot")}>
+          <div class="hero-mascot__hole">
+            <MascotIcon />
+          </div>
         </div>
         <div class={speechBubbleClass}>
           <div class={speechBubbleBodyClass}>

@@ -10,7 +10,7 @@ import {
 } from "./layout";
 
 describe("resolveSceneMode", () => {
-  const base = { webgl: true, saveData: false, reducedMotion: false };
+  const base = { gpu: true, saveData: false, reducedMotion: false };
 
   it("既定では動かす", () => {
     expect(resolveSceneMode(base)).toBe("animate");
@@ -20,8 +20,8 @@ describe("resolveSceneMode", () => {
     expect(resolveSceneMode({ ...base, reducedMotion: true })).toBe("static");
   });
 
-  it("WebGL が無い・通信を節約したいなら読み込まない", () => {
-    expect(resolveSceneMode({ ...base, webgl: false })).toBe("off");
+  it("WebGPU も WebGL2 も無い・通信を節約したいなら読み込まない", () => {
+    expect(resolveSceneMode({ ...base, gpu: false })).toBe("off");
     expect(resolveSceneMode({ ...base, saveData: true, reducedMotion: true })).toBe("off");
   });
 });

@@ -1,6 +1,9 @@
-// ヒーローの 3D 背景（three.js）。ブラウザ専用。
+// ヒーローの 3D 背景とマスコット（three.js の WebGPU 版）。ブラウザ専用。
 // island から動的 import されるので、three.js はこのモジュールと一緒に別チャンクになり、
-// ホームを開いて WebGL が使えるときにしか読み込まれない。
+// ホームを開いて WebGPU か WebGL2 が使えるときにしか読み込まれない。
+//
+// WebGPURenderer は WebGPU が使えなければ WebGL2 で描く（Firefox は WebGPU が標準で無効）。
+// どちらで描いているかは canvas の data-backend に出す。
 
 import {
   AmbientLight,
@@ -16,6 +19,7 @@ import {
   MeshBasicMaterial,
   MeshToonMaterial,
   NearestFilter,
+  OrthographicCamera,
   PerspectiveCamera,
   RedFormat,
   SRGBColorSpace,
@@ -23,8 +27,10 @@ import {
   Shape,
   SphereGeometry,
   TorusGeometry,
-  WebGLRenderer,
-} from "three";
+  WebGPURenderer,
+} from "three/webgpu";
+import { MASCOT_VIEWBOX, fitViewBox } from "./mascot";
+import { createMascot, type MascotModel } from "./mascot-model";
 import {
   SCENE_ITEMS,
   approach,
@@ -43,17 +49,24 @@ export interface HeroSceneOptions {
   mode: "animate" | "static";
   /** 最初から止めておく（保存された「動きを止める」） */
   paused: boolean;
+  /** 3D に差し替える SVG のマスコット。位置と大きさをここから採る。無ければ飾りだけ描く */
+  mascot: Element | null;
 }
 
 export interface HeroSceneHandle {
+  /** 実際に使っている描画の土台 */
+  backend: "webgpu" | "webgl";
+  /** 3D のマスコットを描いているか */
+  hasMascot: boolean;
   setPaused: (paused: boolean) => void;
   dispose: () => void;
 }
 
+/** WebGPU の初期化は非同期なので、Promise で返す */
 export type MountHeroScene = (
   canvas: HTMLCanvasElement,
   options: HeroSceneOptions,
-) => HeroSceneHandle;
+) => Promise<HeroSceneHandle>;
 
 type Palette = Record<SceneTone | "ink", Color>;
 
@@ -205,15 +218,24 @@ const createToonGradient = () => {
 
 // ─── 本体 ────────────────────────────────────────────────────────────────────
 
-export const mountHeroScene: MountHeroScene = (canvas, { mode, paused: initiallyPaused }) => {
-  const renderer = new WebGLRenderer({
+export const mountHeroScene: MountHeroScene = async (
+  canvas,
+  { mode, paused: initiallyPaused, mascot: mascotElement },
+) => {
+  const renderer = new WebGPURenderer({
     canvas,
     alpha: true,
     antialias: true,
     powerPreference: "low-power",
   });
+  await renderer.init();
+  const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
+    ? "webgpu"
+    : "webgl";
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // 飾り（透視）とマスコット（正射影）を、カメラを替えて 2 回描く。間で深度だけ消す
+  renderer.autoClear = false;
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
@@ -255,6 +277,18 @@ export const mountHeroScene: MountHeroScene = (canvas, { mode, paused: initially
     return { item, group, base: { x: 0, y: 0, z: item.z } };
   });
 
+  // ─── マスコット ─────────────────────────────────────────────────────────
+  // 正射影で、canvas の CSS ピクセルをそのままワールド座標にする（y は上向きなので負）。
+  // SVG と同じ位置・大きさに重ねるので、ポインタやスクロールで飾りと一緒には動かさない
+
+  const mascotScene = new Scene();
+  const mascotCamera = new OrthographicCamera(0, 1, 0, -1, 1, 4000);
+  mascotCamera.position.z = 2000;
+  const mascot: MascotModel | null = mascotElement
+    ? createMascot({ ink: palette.ink, paper: palette.paper })
+    : null;
+  if (mascot) mascotScene.add(mascot.root);
+
   // ─── レイアウト ─────────────────────────────────────────────────────────
 
   const layout = () => {
@@ -269,6 +303,33 @@ export const mountHeroScene: MountHeroScene = (canvas, { mode, paused: initially
       actor.group.visible =
         actor.item.minAspect === undefined || camera.aspect >= actor.item.minAspect;
     }
+
+    mascotCamera.right = w;
+    mascotCamera.bottom = -h;
+    mascotCamera.updateProjectionMatrix();
+    if (mascot && mascotElement) {
+      const stage = canvas.getBoundingClientRect();
+      const rect = mascotElement.getBoundingClientRect();
+      const fit = fitViewBox(
+        {
+          left: rect.left - stage.left,
+          top: rect.top - stage.top,
+          width: rect.width,
+          height: rect.height,
+        },
+        MASCOT_VIEWBOX,
+      );
+      mascot.root.position.set(fit.x0, -fit.y0, 0);
+      mascot.root.scale.setScalar(fit.scale);
+    }
+  };
+
+  const render = () => {
+    renderer.clear();
+    renderer.render(scene, camera);
+    if (!mascot) return;
+    renderer.clearDepth();
+    renderer.render(mascotScene, mascotCamera);
   };
 
   // ─── 動き ───────────────────────────────────────────────────────────────
@@ -301,6 +362,8 @@ export const mountHeroScene: MountHeroScene = (canvas, { mode, paused: initially
       group.rotation.y += item.spin * dt;
       group.rotation.z = Math.sin(t * 0.6 + item.phase) * 0.15;
     });
+
+    mascot?.pose(t);
   };
 
   let frame = 0;
@@ -316,7 +379,7 @@ export const mountHeroScene: MountHeroScene = (canvas, { mode, paused: initially
     elapsed += dt;
     clock += dt;
     pose(elapsed, clock, dt);
-    renderer.render(scene, camera);
+    render();
     frame = requestAnimationFrame(tick);
   };
 
@@ -340,7 +403,7 @@ export const mountHeroScene: MountHeroScene = (canvas, { mode, paused: initially
   const still = () => {
     if (frame !== 0) return;
     pose(Math.max(elapsed, 10), clock, 0);
-    renderer.render(scene, camera);
+    render();
   };
 
   layout();
@@ -351,6 +414,8 @@ export const mountHeroScene: MountHeroScene = (canvas, { mode, paused: initially
     still();
   });
   resizeObserver.observe(canvas);
+  // マスコットの箱は canvas と別に伸び縮みする（--hero-mascot-size は clamp() で幅に追従）
+  if (mascotElement) resizeObserver.observe(mascotElement);
 
   // 画面外では描かない。タブが裏に回ったときは rAF 自体が止まる
   const intersectionObserver = new IntersectionObserver(([entry]) => {
@@ -366,10 +431,14 @@ export const mountHeroScene: MountHeroScene = (canvas, { mode, paused: initially
     stop();
   };
   canvas.addEventListener("webglcontextlost", onContextLost);
+  // WebGPU のデバイスを失ったとき（GPU のリセットなど）。止めるだけで、ページは読める
+  renderer.onDeviceLost = () => stop();
 
   sync();
 
   return {
+    backend,
+    hasMascot: mascot !== null,
     setPaused(next) {
       paused = next;
       sync();
@@ -385,7 +454,9 @@ export const mountHeroScene: MountHeroScene = (canvas, { mode, paused: initially
       fillMaterials.forEach((m) => m.dispose());
       outlineMaterial.dispose();
       gradientMap.dispose();
-      renderer.dispose();
+      mascot?.dispose();
+      // WebGPU 版は Promise を返す。破棄の完了を待つ相手はいない
+      void renderer.dispose();
     },
   };
 };
