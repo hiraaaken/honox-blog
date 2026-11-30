@@ -64,17 +64,10 @@
   }
 }
 
-/* ヒーローの奥行き。遠い層（トーン）ほどゆっくり、近い層（集中線）ほど速く流れる */
+/* ヒーローの奥行き。奥のコマ割りを手前より遅く流す（components.css .hero-panels） */
 @keyframes hero-depth-far {
   to {
     translate: 0 18%;
-  }
-}
-
-@keyframes hero-depth-near {
-  to {
-    translate: 0 35%;
-    opacity: 0;
   }
 }
 

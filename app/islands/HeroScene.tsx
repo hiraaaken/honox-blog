@@ -59,7 +59,7 @@ const writePaused = (paused: boolean) => {
  *
  * 飾りは純粋に装飾なので aria-hidden にし、フォーカスも受けない。
  * three.js は動的 import で別チャンクにしてあり、WebGL が無い・Save-Data のときは
- * 読み込まない（CSS のトーンと集中線だけが残る）。
+ * 読み込まない（サーバで描くコマ割りだけが残る）。
  *
  * 5 秒を超えて自動で動き続けるので、止める手段を必ず置く（WCAG 2.2.2）。
  * スタイルは hono/css ではなく components.css に置く（CLAUDE.md「依存の固定」の理由で、
@@ -122,16 +122,29 @@ export const HeroScene = () => {
       <div class="hero-scene" aria-hidden="true">
         <canvas ref={canvasRef} class="hero-scene__canvas" />
       </div>
+      {/* 見た目はアイコンだけ。名前は aria-label で渡し、title でポインタにも示す
+          （隠したテキストを中に置くと、名前とは別にもう一度読み上げられる）。
+          押すと一時停止 ⇄ 再生のアイコンが入れ替わる（components.css） */}
       <div class="hero-motion">
-        <label class="hero-motion__label">
+        <label class="hero-motion__label" title="動きを止める">
           <input
             ref={toggleRef}
             id={TOGGLE_ID}
             type="checkbox"
-            class="hero-motion__input"
+            class="hero-motion__input visually-hidden"
+            aria-label="動きを止める"
             onChange={onChange}
           />
-          <span>動きを止める</span>
+          <svg class="hero-motion__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <g class="hero-motion__pause">
+              <rect x="3.5" y="3" width="3" height="10" rx="0.75" />
+              <rect x="9.5" y="3" width="3" height="10" rx="0.75" />
+            </g>
+            <path
+              class="hero-motion__play"
+              d="M5 2.8v10.4a.6.6 0 0 0 .9.5l8-5.2a.6.6 0 0 0 0-1L5.9 2.3a.6.6 0 0 0-.9.5z"
+            />
+          </svg>
         </label>
       </div>
     </div>

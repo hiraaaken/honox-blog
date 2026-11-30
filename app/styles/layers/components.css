@@ -130,14 +130,16 @@
   --thought-bubble-delay-lg: 0.2s;
   --speech-bubble-delay: 0.3s;
 
-  /* --- Hero Stage（トーン・集中線・3D の飾り） ---
-     トーンと集中線はインクを薄めて引く。地に沈むのが正しい（読ませるものではない）。
-     集中線の焦点は吹き出しの中心に合わせる */
-  --hero-tone-dot: color-mix(in oklch, var(--ink) 14%, transparent);
-  --hero-tone-pitch: 14px;
-  --hero-focus-line: color-mix(in oklch, var(--ink) 5%, transparent);
-  --hero-focus-x: 64%;
-  --hero-focus-y: 55%;
+  /* --- Hero Stage（コマ割り・3D の飾り） ---
+     コマの面は地とほぼ同じ明度で、色味だけを少し差す。面の差では形が立たないので、
+     枠線（--edge）が形を定義する（design-system.md「塗りが地に沈むなら、輪郭が形を定義する」）。
+     コマの間（ノド）は地がそのまま見える。
+     混ぜるのは oklab。oklch だと色相が近回りで補間され、地の色相 285 とライム 125 の間で
+     青に寄るなど、どちらでもない色が出る */
+  --hero-panel-edge: var(--edge);
+  --hero-panel-plain: var(--surface);
+  --hero-panel-accent: color-mix(in oklab, var(--accent) 16%, var(--surface));
+  --hero-panel-pop: color-mix(in oklab, var(--hero-scene-pop) 12%, var(--surface));
 
   /* 3D の飾りは吹き出しと同じくテーマ不変の色の島。白い紙にインクの輪郭を回すので、
      ダーク地でも輪郭が形を定義する（マスコットと同じ原理）。
@@ -216,6 +218,65 @@
   }
 }
 
+/* --- Hero Panels（コマ割り。HeroPanels.tsx） ---
+   舞台いっぱいに引き伸ばした SVG。横長と縦長の割り方を、舞台の幅で出し分ける */
+
+.hero-panels {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hero-panels__sheet {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-panels__sheet--narrow {
+  display: none;
+}
+
+@container (max-width: 720px) {
+  .hero-panels__sheet--wide {
+    display: none;
+  }
+
+  .hero-panels__sheet--narrow {
+    display: block;
+  }
+}
+
+.hero-panels__panel {
+  stroke: var(--hero-panel-edge);
+  stroke-width: var(--border-width-thick);
+  stroke-linejoin: round;
+}
+
+.hero-panels__panel--plain {
+  fill: var(--hero-panel-plain);
+}
+
+.hero-panels__panel--accent {
+  fill: var(--hero-panel-accent);
+}
+
+.hero-panels__panel--pop {
+  fill: var(--hero-panel-pop);
+}
+
+/* スクロールすると、コマの層は手前の吹き出しより遅れて流れ、奥にあるように見える */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .hero-panels {
+      animation: hero-depth-far linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
+
 /* --- Hero Scene（island。hono/css を持たせない理由は HeroScene.tsx） --- */
 
 .hero-scene {
@@ -237,32 +298,34 @@
   opacity: 1;
 }
 
-/* 動きを止めるスイッチ。ヒーローの右下に、吹き出しと同じ紙とインクで置く。
-   ラベル全体が押せる範囲になり、24px 四方を超える（WCAG 2.5.8） */
+/* 動きを止めるスイッチ。ヒーローの右下の隅に、吹き出しと同じ紙とインクの丸いアイコンで置く。
+   チェックボックスは隠して、ラベル全体を押せる範囲にする。32px 四方で 24px を超える（WCAG 2.5.8）。
+   舞台に重ねて置くので、ヒーローの高さを押し広げない */
 .hero-motion {
-  position: relative;
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--spacing-md);
   z-index: 1;
   max-width: var(--content-max-width);
   margin-inline: auto;
   padding-inline: clamp(1rem, 5vw, 2rem);
   display: flex;
   justify-content: flex-end;
+  pointer-events: none;
 }
 
 .hero-motion__label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  min-height: var(--size-1000);
-  padding: var(--spacing-xs) var(--spacing-md);
+  display: inline-grid;
+  place-items: center;
+  width: var(--spacing-xl);
+  height: var(--spacing-xl);
   border: var(--speech-bubble-border);
-  border-radius: var(--round-pill);
+  border-radius: var(--round-full);
   background-color: var(--speech-bubble-bg);
   color: var(--speech-bubble-fg);
-  box-shadow: var(--thought-bubble-shadow-lg);
-  font-size: var(--text-body-sm);
-  font-weight: var(--font-bold);
+  box-shadow: var(--thought-bubble-shadow-sm);
   cursor: pointer;
+  pointer-events: auto;
   transition:
     translate var(--duration-hover) var(--ease-bounce),
     box-shadow var(--duration-hover) var(--ease-bounce);
@@ -271,27 +334,31 @@
 @media (hover: hover) {
   .hero-motion__label:hover {
     translate: 1px 1px;
-    box-shadow: var(--thought-bubble-shadow-sm);
+    box-shadow: none;
   }
 }
 
-/* フォーカスはラベルではなく中の input に来る。見えるのはラベルなので、そこに環を出す */
+/* フォーカスは隠した input に来る。見えるのはラベルなので、そこに環を出す */
 .hero-motion__label:has(:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
   box-shadow: var(--focus-ring-halo);
 }
 
-.hero-motion__input {
-  width: var(--size-450);
-  height: var(--size-450);
-  margin: 0;
-  accent-color: var(--color-speech-bubble-border);
-  cursor: inherit;
+.hero-motion__icon {
+  width: 55%;
+  height: 55%;
+  fill: currentColor;
 }
 
-.hero-motion__input:focus-visible {
-  outline: none;
+/* 動いている間は「一時停止」、止めたら「再生」を見せる */
+.hero-motion__play,
+.hero-motion__label:has(:checked) .hero-motion__pause {
+  display: none;
+}
+
+.hero-motion__label:has(:checked) .hero-motion__play {
+  display: inline;
 }
 
 /* 動きを減らす設定では最初から何も自動で動かないので、スイッチ自体が要らない */
