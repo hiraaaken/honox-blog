@@ -2,21 +2,17 @@ import { useEffect, useRef } from "hono/jsx";
 
 // ─── 定数 ────────────────────────────────────────────────────────────────────
 
-/** 一時停止の保存先。値は "paused" のときだけ置く */
 const STORAGE_KEY = "motion";
+const PAUSED = "paused";
 
-/**
- * components.css の `:root:has(#motion-toggle:checked)` がこの id を見て、
- * 帯とマスコットのアニメーションを止める。CSS だけで効くので、ハイドレーション前でも
- * JS が無くても止められる。この island が足すのは「次に来たときも止まっている」だけ
- */
+/** components.css の `:root:has(#motion-toggle:checked)` が見る */
 const TOGGLE_ID = "motion-toggle";
 
 // ─── ヘルパー ────────────────────────────────────────────────────────────────
 
 const readPaused = (): boolean => {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "paused";
+    return localStorage.getItem(STORAGE_KEY) === PAUSED;
   } catch {
     return false;
   }
@@ -24,7 +20,7 @@ const readPaused = (): boolean => {
 
 const writePaused = (paused: boolean) => {
   try {
-    if (paused) localStorage.setItem(STORAGE_KEY, "paused");
+    if (paused) localStorage.setItem(STORAGE_KEY, PAUSED);
     else localStorage.removeItem(STORAGE_KEY);
   } catch {
     // ストレージが使えなくても、このページ内では止まる
@@ -34,13 +30,8 @@ const writePaused = (paused: boolean) => {
 // ─── コンポーネント ──────────────────────────────────────────────────────────
 
 /**
- * ヒーローの帯は 5 秒を超えて自動で流れ続けるので、止める手段を置く（WCAG 2.2.2）。
- * 見た目は小さな一時停止ボタン（⏸ / 押すと ▶）。中身はチェックボックスなので、
- * JS が無くても CSS の :has() で止まる。
- *
- * スタイルは hono/css ではなく components.css の `.motion-toggle*` に置く。
- * island に hono/css を持たせると、hono を上げたときに後ろの island が
- * `<honox-island>` で包まれなくなる（CLAUDE.md「依存の固定」）。
+ * 自動で流れ続ける動きを止める手段（WCAG 2.2.2）。止めるのは CSS で、island は保存だけ足す。
+ * island に hono/css を持たせると後ろの island が包まれなくなるので、スタイルは components.css。
  */
 export const MotionToggle = () => {
   const toggleRef = useRef<HTMLInputElement>(null);

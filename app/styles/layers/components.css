@@ -1,6 +1,6 @@
 :root {
   /* --- Header --- */
-  /* テーマ不変。--accent や --speech-bubble-* と同じ色の島として扱う。
+  /* テーマ不変。--accent や --band-* と同じ色の島として扱う。
      ライトは塗りが、ダークは細い輪郭が形を定義する */
   --color-header-background: oklch(0.2 0.02 285);
   --color-header-foreground: oklch(0.97 0.006 285);
@@ -108,10 +108,7 @@
   --toc-fab-shadow: var(--shadow-md);
   --toc-fab-radius: var(--round-full);
 
-  /* --- Hero（キネティック・タイポグラフィ） ---
-     大きな見出しの下を、斜めの帯が逆向きに流れる。奥から順に
-       輪郭だけの大文字 → 墨の帯（タグ） → マスコット → ライムの帯（新着）
-     と重ね、マスコットを帯のあいだに挟んで奥行きを作る */
+  /* --- Hero（キネティック・タイポグラフィ。design-system.md） --- */
   --hero-padding-top: clamp(6.5rem, 11vw, 9rem);
   --hero-title-font-size: clamp(2.75rem, 9vw, 104px);
   --hero-description-font-size: clamp(var(--text-sm), 1.4vw, var(--text-lg));
@@ -136,6 +133,10 @@
   /* --- Mascot --- */
   --mascot-breath-duration: 3.2s;
   --mascot-blink-duration: 5s;
+
+  /* --- Motion Toggle --- */
+  /* WCAG 2.5.8 の下限ちょうど。これより小さくしない */
+  --motion-toggle-size: var(--size-600);
 
   /* --- Focus Ring --- */
   /* ライムは地に対してライトで 1.18 しかなく、線に単独で使うと消える。
@@ -215,10 +216,7 @@
   }
 }
 
-/* --- Motion Toggle（island。hono/css を持たせない理由は MotionToggle.tsx） ---
-   ヒーローの右下に置く小さな一時停止ボタン。行を取らないよう舞台に重ねる。
-   見た目も押せる範囲も 24px 四方。WCAG 2.5.8 の下限ちょうどなので、これより小さくしない。
-   色はカードと同じ面と輪郭なので、両テーマで形が立つ */
+/* --- Motion Toggle --- */
 .motion-toggle {
   position: absolute;
   z-index: 6;
@@ -233,8 +231,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--size-600);
-  height: var(--size-600);
+  width: var(--motion-toggle-size);
+  height: var(--motion-toggle-size);
   border: var(--border-width-thin) solid var(--color-card-border);
   border-radius: var(--round-full);
   background-color: var(--color-card-background);
@@ -282,16 +280,14 @@
   display: block;
 }
 
-/* 動きを減らす設定では最初から何も自動で動かないので、スイッチ自体が要らない */
+/* 止める物が無い */
 @media (prefers-reduced-motion: reduce) {
   .motion-toggle {
     display: none;
   }
 }
 
-/* --- Mascot ---
-   息をするように足元を支点に伸び縮みし、ときどきまばたきする。
-   transform-box: fill-box で、SVG の中でも自分の箱を基準に変形させる */
+/* --- Mascot --- */
 @media (prefers-reduced-motion: no-preference) {
   .mascot-body {
     transform-box: fill-box;
@@ -308,8 +304,7 @@
   }
 }
 
-/* 一時停止。帯もマスコットもその場で止める（位置は戻さない）。
-   チェックボックスは JS 無しでも効くので、ハイドレーション前でも止められる */
+/* JS 無しでも、ハイドレーション前でも効く */
 :root:has(#motion-toggle:checked)
   :is(.kinetic-band__track, .mascot-body, .mascot-eye, .mascot-eye-closed) {
   animation-play-state: paused;

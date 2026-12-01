@@ -24,27 +24,21 @@ interface BandProps {
 
 // ─── 定数 ────────────────────────────────────────────────────────────────────
 
-/**
- * 1周の最低文字数。帯は画面幅の 120% あり、2560px 幅の画面でも1周が帯より長くなるよう
- * 帯ごとの字の大きさから逆算してある（短いと2周目の手前で地が見える）
- */
 const GHOST_WORDS = ["WRITE", "THINK", "SHIP"];
+
+/** 2560px 幅の画面でも1周が帯（画面幅の 120%）より長くなるよう、帯ごとの字の大きさから逆算した */
 const GHOST_MIN_LENGTH = 40;
 const TAGS_MIN_LENGTH = 110;
 const TITLES_MIN_LENGTH = 130;
 
 // ─── スタイル ────────────────────────────────────────────────────────────────
 
-/**
- * ヒーロー全体の舞台。isolation で重なりをここに閉じ込め、帯とマスコットを
- * 同じ重なりの文脈で互い違いに並べる（中の箱には z-index を付けない）。
- * はみ出しは clip で封じる（hidden はスクロールコンテナを作る。design-system.md）
- */
+/** 帯とマスコットを同じ重なりの文脈で互い違いに並べる。hidden はスクロールコンテナを作るので clip */
 const stageClass = css`
   position: relative;
   isolation: isolate;
   overflow: clip;
-  /* 右下の一時停止ボタン（MotionToggle）が帯に重ならない余白 */
+  /* MotionToggle が帯に重ならない余白 */
   padding-bottom: var(--spacing-lg);
 `;
 
@@ -91,7 +85,7 @@ const descriptionClass = css`
   color: var(--ink-muted);
 `;
 
-/** マスコットは墨の帯の手前、ライムの帯の奥。足元を帯の舞台へ沈める */
+/** 墨の帯の手前、ライムの帯の奥 */
 const mascotClass = css`
   position: relative;
   z-index: 2;
@@ -163,7 +157,7 @@ const accentBandClass = css`
   letter-spacing: 0.03em;
 `;
 
-/** 流す指定（animation）は components.css の .kinetic-band__track が持つ。理由はそちら */
+/** animation は components.css の .kinetic-band__track が持つ（hono/css に書くと一時停止に勝つ） */
 const trackClass = css`
   display: flex;
   width: max-content;
@@ -171,7 +165,6 @@ const trackClass = css`
 
 // ─── コンポーネント ──────────────────────────────────────────────────────────
 
-/** 同じ1周を2つ並べ、半分送って継ぎ目なく巡回させる */
 const Band = ({ text, direction, charsPerSecond, bandClass }: BandProps) => (
   <div class={bandClass}>
     <div
@@ -185,13 +178,6 @@ const Band = ({ text, direction, charsPerSecond, bandClass }: BandProps) => (
   </div>
 );
 
-/**
- * ホームのヒーロー。大きな見出しの下を、斜めの帯が逆向きに流れる。
- *
- * 帯の中身（タグと新着記事）はページの下にリンクとして全部あるので、帯は装飾として
- * aria-hidden にする。流れ続けるので一時停止ボタンを置く（WCAG 2.2.2）。
- * 動きを減らす設定では、帯は止まったまま描かれ、スイッチは出ない。
- */
 export const Hero = ({ tags, titles }: HeroProps) => {
   const ghost = buildMarquee(GHOST_WORDS, { separator: " / ", minLength: GHOST_MIN_LENGTH });
   const tagText = buildMarquee(tags, { separator: " / ", minLength: TAGS_MIN_LENGTH });
@@ -219,6 +205,7 @@ export const Hero = ({ tags, titles }: HeroProps) => {
           <MascotIcon />
         </div>
       </section>
+      {/* 帯の中身はページ下にリンクとして全部あるので装飾として隠す */}
       <div class={bandZoneClass} aria-hidden="true">
         <Band text={ghost} direction="left" charsPerSecond={0.6} bandClass={ghostBandClass} />
         {tagText && (
