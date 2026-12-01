@@ -2,7 +2,7 @@ import { useEffect, useRef } from "hono/jsx";
 
 // ─── 定数 ────────────────────────────────────────────────────────────────────
 
-/** 「動きを止める」の保存先。値は "paused" のときだけ置く */
+/** 一時停止の保存先。値は "paused" のときだけ置く */
 const STORAGE_KEY = "motion";
 
 /**
@@ -35,6 +35,8 @@ const writePaused = (paused: boolean) => {
 
 /**
  * ヒーローの帯は 5 秒を超えて自動で流れ続けるので、止める手段を置く（WCAG 2.2.2）。
+ * 見た目は小さな一時停止ボタン（⏸ / 押すと ▶）。中身はチェックボックスなので、
+ * JS が無くても CSS の :has() で止まる。
  *
  * スタイルは hono/css ではなく components.css の `.motion-toggle*` に置く。
  * island に hono/css を持たせると、hono を上げたときに後ろの island が
@@ -55,7 +57,7 @@ export const MotionToggle = () => {
 
   return (
     <div class="motion-toggle">
-      <label class="motion-toggle__label">
+      <label class="motion-toggle__button">
         <input
           ref={toggleRef}
           id={TOGGLE_ID}
@@ -63,7 +65,22 @@ export const MotionToggle = () => {
           class="motion-toggle__input"
           onChange={onChange}
         />
-        <span>動きを止める</span>
+        {/* 止まっているかはチェックの状態が伝える。名前は押したときの動作で固定する */}
+        <span class="visually-hidden">アニメーションを一時停止</span>
+        <svg
+          class="motion-toggle__icon motion-toggle__icon--pause"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        >
+          <path d="M5 3.5v9M11 3.5v9" />
+        </svg>
+        <svg
+          class="motion-toggle__icon motion-toggle__icon--play"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        >
+          <path d="M5.5 3.5 12 8l-6.5 4.5z" />
+        </svg>
       </label>
     </div>
   );

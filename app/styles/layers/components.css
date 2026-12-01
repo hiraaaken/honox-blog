@@ -204,7 +204,7 @@
 
 /* --- Hero の帯（流れる部分） ---
    流す指定は hono/css に置かない。hono/css は非レイヤーで、animation の一括指定が
-   animation-play-state: running まで決めてしまい、下の「動きを止める」に必ず勝つ */
+   animation-play-state: running まで決めてしまい、下の一時停止に必ず勝つ */
 @media (prefers-reduced-motion: no-preference) {
   .kinetic-band__track {
     animation: kinetic-band-left var(--kinetic-band-duration, 40s) linear infinite;
@@ -215,49 +215,71 @@
   }
 }
 
-/* --- Hero Motion Toggle（island。hono/css を持たせない理由は MotionToggle.tsx） ---
-   ラベル全体が押せる範囲になり、24px 四方を超える（WCAG 2.5.8）。
+/* --- Motion Toggle（island。hono/css を持たせない理由は MotionToggle.tsx） ---
+   ヒーローの右下に置く小さな一時停止ボタン。行を取らないよう舞台に重ねる。
+   見た目も押せる範囲も 24px 四方。WCAG 2.5.8 の下限ちょうどなので、これより小さくしない。
    色はカードと同じ面と輪郭なので、両テーマで形が立つ */
 .motion-toggle {
-  max-width: var(--content-max-width);
-  margin-inline: auto;
-  padding: var(--spacing-sm) clamp(1rem, 5vw, 2rem) 0;
-  display: flex;
-  justify-content: flex-end;
+  position: absolute;
+  z-index: 6;
+  right: max(
+    clamp(1rem, 5vw, 2rem),
+    (100% - var(--content-max-width)) / 2 + clamp(1rem, 5vw, 2rem)
+  );
+  bottom: var(--spacing-sm);
 }
 
-.motion-toggle__label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  min-height: var(--size-1000);
-  padding: var(--spacing-xs) var(--spacing-md);
-  border: var(--border-width-thick) solid var(--color-card-border);
-  border-radius: var(--round-pill);
+.motion-toggle__button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size-600);
+  height: var(--size-600);
+  border: var(--border-width-thin) solid var(--color-card-border);
+  border-radius: var(--round-full);
   background-color: var(--color-card-background);
   color: var(--color-card-foreground);
-  font-size: var(--text-body-sm);
-  font-weight: var(--font-bold);
+  box-shadow: 1px 1px 0 var(--color-card-shadow);
   cursor: pointer;
 }
 
-/* フォーカスはラベルではなく中の input に来る。見えるのはラベルなので、そこに環を出す */
-.motion-toggle__label:has(:focus-visible) {
+/* チェックボックスはボタン全面に透明で重ね、クリックとフォーカスを受けさせる */
+.motion-toggle__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* フォーカスは透明な input に来る。見えるのはボタンなので、そこに環を出す */
+.motion-toggle__button:has(:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
   box-shadow: var(--focus-ring-halo);
 }
 
-.motion-toggle__input {
-  width: var(--size-450);
-  height: var(--size-450);
-  margin: 0;
-  accent-color: var(--ink);
-  cursor: inherit;
+.motion-toggle__icon {
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.motion-toggle__input:focus-visible {
-  outline: none;
+.motion-toggle__icon--pause {
+  fill: none;
+}
+
+.motion-toggle__icon--play,
+.motion-toggle__input:checked ~ .motion-toggle__icon--pause {
+  display: none;
+}
+
+.motion-toggle__input:checked ~ .motion-toggle__icon--play {
+  display: block;
 }
 
 /* 動きを減らす設定では最初から何も自動で動かないので、スイッチ自体が要らない */
@@ -286,7 +308,7 @@
   }
 }
 
-/* 「動きを止める」。帯もマスコットもその場で止める（位置は戻さない）。
+/* 一時停止。帯もマスコットもその場で止める（位置は戻さない）。
    チェックボックスは JS 無しでも効くので、ハイドレーション前でも止められる */
 :root:has(#motion-toggle:checked)
   :is(.kinetic-band__track, .mascot-body, .mascot-eye, .mascot-eye-closed) {

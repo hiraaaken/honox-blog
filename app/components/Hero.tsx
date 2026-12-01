@@ -44,6 +44,8 @@ const stageClass = css`
   position: relative;
   isolation: isolate;
   overflow: clip;
+  /* 右下の一時停止ボタン（MotionToggle）が帯に重ならない余白 */
+  padding-bottom: var(--spacing-lg);
 `;
 
 const innerClass = css`
@@ -187,7 +189,7 @@ const Band = ({ text, direction, charsPerSecond, bandClass }: BandProps) => (
  * ホームのヒーロー。大きな見出しの下を、斜めの帯が逆向きに流れる。
  *
  * 帯の中身（タグと新着記事）はページの下にリンクとして全部あるので、帯は装飾として
- * aria-hidden にする。流れ続けるので「動きを止める」スイッチを置く（WCAG 2.2.2）。
+ * aria-hidden にする。流れ続けるので一時停止ボタンを置く（WCAG 2.2.2）。
  * 動きを減らす設定では、帯は止まったまま描かれ、スイッチは出ない。
  */
 export const Hero = ({ tags, titles }: HeroProps) => {
