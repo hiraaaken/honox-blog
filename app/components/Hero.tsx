@@ -220,10 +220,10 @@ export const Hero = ({ tags, titles }: HeroProps) => {
       <div class={bandZoneClass} aria-hidden="true">
         <Band text={ghost} direction="left" charsPerSecond={0.6} bandClass={ghostBandClass} />
         {tagText && (
-          <Band text={tagText} direction="right" charsPerSecond={2.8} bandClass={inkBandClass} />
+          <Band text={tagText} direction="right" charsPerSecond={1.5} bandClass={inkBandClass} />
         )}
         {titleText && (
-          <Band text={titleText} direction="left" charsPerSecond={4} bandClass={accentBandClass} />
+          <Band text={titleText} direction="left" charsPerSecond={2} bandClass={accentBandClass} />
         )}
       </div>
       <MotionToggle />

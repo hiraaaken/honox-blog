@@ -278,21 +278,17 @@
   }
 
   .mascot-eye {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: mascot-blink var(--mascot-blink-duration) linear infinite;
+    animation: mascot-blink-open var(--mascot-blink-duration) step-end infinite;
   }
 
-  /* 触ると跳ねる。情報は持たないので、ホバーできない環境では無くてよい */
-  @media (hover: hover) {
-    svg:hover .mascot-body {
-      animation: mascot-hop var(--duration-panel) var(--ease-bounce);
-    }
+  .mascot-eye-closed {
+    animation: mascot-blink-closed var(--mascot-blink-duration) step-end infinite;
   }
 }
 
 /* 「動きを止める」。帯もマスコットもその場で止める（位置は戻さない）。
    チェックボックスは JS 無しでも効くので、ハイドレーション前でも止められる */
-:root:has(#motion-toggle:checked) :is(.kinetic-band__track, .mascot-body, .mascot-eye) {
+:root:has(#motion-toggle:checked)
+  :is(.kinetic-band__track, .mascot-body, .mascot-eye, .mascot-eye-closed) {
   animation-play-state: paused;
 }
