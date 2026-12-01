@@ -191,7 +191,8 @@ const CHECKS = [
     AA_UI,
   ],
   ["区切り線", "--rule", "--ground", 1.3],
-  ["吹き出しの文字", "--speech-bubble-fg", "--speech-bubble-bg", AA_TEXT],
+  ["墨の帯の文字", "--kinetic-band-ink-fg", "--kinetic-band-ink-bg", AA_TEXT],
+  ["ライムの帯の文字", "--kinetic-band-accent-fg", "--kinetic-band-accent-bg", AA_TEXT],
 ];
 
 /**
@@ -203,7 +204,9 @@ const CHECKS = [
 const COMPLEMENTARY = [
   ["ヘッダー", "--color-header-background", "--color-header-border"],
   ["カード", "--color-card-background", "--color-card-border"],
-  ["吹き出し", "--speech-bubble-bg", "--color-speech-bubble-border"],
+  /* 墨の帯はダークで地に沈む。ライムの帯はライトで地に沈む。どちらも縁が形を定義する */
+  ["墨の帯", "--kinetic-band-ink-bg", "--kinetic-band-border"],
+  ["ライムの帯", "--kinetic-band-accent-bg", "--kinetic-band-border"],
   /* フォーカスリングは二重環。ライトではライムが地に沈む(1.18)ので環が
      指標を担い、ダークではライム自身が 10.86 で立つ。どちらかが立てばよい */
   ["フォーカスリング", "--color-focus-ring", "--color-focus-ring-halo"],

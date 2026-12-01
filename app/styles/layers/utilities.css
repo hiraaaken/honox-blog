@@ -24,13 +24,49 @@
   }
 }
 
-@keyframes bubble-pop {
-  from {
+@keyframes mascot-breath {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1.02 0.975;
+  }
+}
+
+/* 95%〜98%（5 秒周期で 150ms）だけ閉じた目に入れ替える */
+@keyframes mascot-blink-open {
+  0%,
+  98% {
+    opacity: 1;
+  }
+  95% {
     opacity: 0;
-    scale: 0.2;
+  }
+}
+
+@keyframes mascot-blink-closed {
+  0%,
+  98% {
+    opacity: 0;
+  }
+  95% {
+    opacity: 1;
+  }
+}
+
+/* 帯は同じ1周を2つ並べてあるので、半分（=1周）送ると継ぎ目なく最初に戻る */
+@keyframes kinetic-band-left {
+  to {
+    translate: -50% 0;
+  }
+}
+
+@keyframes kinetic-band-right {
+  from {
+    translate: -50% 0;
   }
   to {
-    opacity: 1;
-    scale: 1;
+    translate: 0 0;
   }
 }

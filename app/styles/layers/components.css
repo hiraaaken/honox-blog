@@ -1,6 +1,6 @@
 :root {
   /* --- Header --- */
-  /* テーマ不変。--accent や --speech-bubble-* と同じ色の島として扱う。
+  /* テーマ不変。--accent や --band-* と同じ色の島として扱う。
      ライトは塗りが、ダークは細い輪郭が形を定義する */
   --color-header-background: oklch(0.2 0.02 285);
   --color-header-foreground: oklch(0.97 0.006 285);
@@ -108,27 +108,35 @@
   --toc-fab-shadow: var(--shadow-md);
   --toc-fab-radius: var(--round-full);
 
-  /* --- Hero --- */
+  /* --- Hero（キネティック・タイポグラフィ。design-system.md） --- */
   --hero-padding-top: clamp(6.5rem, 11vw, 9rem);
-  --hero-padding-bottom: clamp(1rem, 4vw, 4.5rem);
-  --hero-title-font-size: clamp(1.5rem, 4.2vw, 62px);
+  --hero-title-font-size: clamp(2.75rem, 9vw, 104px);
   --hero-description-font-size: clamp(var(--text-sm), 1.4vw, var(--text-lg));
-  --hero-letter-spacing: -0.02em;
-  --hero-line-height: 1.2;
-  --hero-mascot-size: clamp(118px, 17vw, 240px);
+  --hero-letter-spacing: -0.045em;
+  --hero-line-height: 0.92;
+  --hero-mascot-size: clamp(150px, 22vw, 280px);
 
-  /* 色は Foundation（tokens.css）が持つ。ここは合成値だけを組む */
-  --speech-bubble-border: var(--border-width-thick) solid var(--color-speech-bubble-border);
-  --color-speech-bubble-shadow: var(--shadow);
-  --speech-bubble-shadow: 4px 4px 0 var(--color-speech-bubble-shadow);
+  /* 帯を流す舞台の高さ。マスコットの足元はここに沈む */
+  --hero-band-zone: clamp(10rem, 21vw, 15rem);
+  --hero-band-text-lg: clamp(2rem, 4.2vw, 3.4rem);
+  --hero-band-text-md: clamp(1.4rem, 3vw, 2.5rem);
+  --hero-band-text-xl: clamp(4.5rem, 12vw, 9.5rem);
 
-  --thought-bubble-size-lg: clamp(20px, 2.4vw, 32px);
-  --thought-bubble-size-sm: clamp(11px, 1.4vw, 18px);
-  --thought-bubble-shadow-lg: 3px 3px 0 var(--color-speech-bubble-shadow);
-  --thought-bubble-shadow-sm: 2px 2px 0 var(--color-speech-bubble-shadow);
-  --thought-bubble-delay-sm: 0s;
-  --thought-bubble-delay-lg: 0.2s;
-  --speech-bubble-delay: 0.3s;
+  --kinetic-band-ink-bg: var(--band-ink);
+  --kinetic-band-ink-fg: var(--band-paper);
+  --kinetic-band-accent-bg: var(--accent);
+  --kinetic-band-accent-fg: var(--on-accent);
+  --kinetic-band-border: var(--edge);
+  /* 輪郭だけの大文字は読ませるものではない。区切り線と同じ強さで地に沈める */
+  --kinetic-band-ghost: var(--rule);
+
+  /* --- Mascot --- */
+  --mascot-breath-duration: 3.2s;
+  --mascot-blink-duration: 5s;
+
+  /* --- Motion Toggle --- */
+  /* WCAG 2.5.8 の下限ちょうど。これより小さくしない */
+  --motion-toggle-size: var(--size-600);
 
   /* --- Focus Ring --- */
   /* ライムは地に対してライトで 1.18 しかなく、線に単独で使うと消える。
@@ -193,4 +201,111 @@
   :root[data-theme="dark"] [data-theme-option="dark"]:hover {
     color: var(--color-theme-switch-selected-foreground);
   }
+}
+
+/* --- Hero の帯（流れる部分） ---
+   流す指定は hono/css に置かない。hono/css は非レイヤーで、animation の一括指定が
+   animation-play-state: running まで決めてしまい、下の一時停止に必ず勝つ */
+@media (prefers-reduced-motion: no-preference) {
+  .kinetic-band__track {
+    animation: kinetic-band-left var(--kinetic-band-duration, 40s) linear infinite;
+  }
+
+  .kinetic-band__track[data-direction="right"] {
+    animation-name: kinetic-band-right;
+  }
+}
+
+/* --- Motion Toggle --- */
+.motion-toggle {
+  position: absolute;
+  z-index: 6;
+  right: max(
+    clamp(1rem, 5vw, 2rem),
+    (100% - var(--content-max-width)) / 2 + clamp(1rem, 5vw, 2rem)
+  );
+  bottom: var(--spacing-sm);
+}
+
+.motion-toggle__button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--motion-toggle-size);
+  height: var(--motion-toggle-size);
+  border: var(--border-width-thin) solid var(--color-card-border);
+  border-radius: var(--round-full);
+  background-color: var(--color-card-background);
+  color: var(--color-card-foreground);
+  box-shadow: 1px 1px 0 var(--color-card-shadow);
+  cursor: pointer;
+}
+
+/* チェックボックスはボタン全面に透明で重ね、クリックとフォーカスを受けさせる */
+.motion-toggle__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* フォーカスは透明な input に来る。見えるのはボタンなので、そこに環を出す */
+.motion-toggle__button:has(:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: var(--focus-ring-halo);
+}
+
+.motion-toggle__icon {
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.motion-toggle__icon--pause {
+  fill: none;
+}
+
+.motion-toggle__icon--play,
+.motion-toggle__input:checked ~ .motion-toggle__icon--pause {
+  display: none;
+}
+
+.motion-toggle__input:checked ~ .motion-toggle__icon--play {
+  display: block;
+}
+
+/* 止める物が無い */
+@media (prefers-reduced-motion: reduce) {
+  .motion-toggle {
+    display: none;
+  }
+}
+
+/* --- Mascot --- */
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-body {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: mascot-breath var(--mascot-breath-duration) var(--ease-standard) infinite;
+  }
+
+  .mascot-eye {
+    animation: mascot-blink-open var(--mascot-blink-duration) step-end infinite;
+  }
+
+  .mascot-eye-closed {
+    animation: mascot-blink-closed var(--mascot-blink-duration) step-end infinite;
+  }
+}
+
+/* JS 無しでも、ハイドレーション前でも効く */
+:root:has(#motion-toggle:checked)
+  :is(.kinetic-band__track, .mascot-body, .mascot-eye, .mascot-eye-closed) {
+  animation-play-state: paused;
 }

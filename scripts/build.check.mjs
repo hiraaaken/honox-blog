@@ -53,6 +53,7 @@ const count = (html, pattern) => html.match(pattern)?.length ?? 0;
 const ISLANDS = {
   TechStackTag: /\bid="tooltip-/g,
   InfoTooltip: /\bid="info-tooltip-/g,
+  MotionToggle: /\bid="motion-toggle"/g,
 };
 
 const islandFiles = readdirSync(join(ROOT, "app/islands"))
