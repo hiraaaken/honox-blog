@@ -1,0 +1,5 @@
+# Workers Assets の既定は max-age=0, must-revalidate。
+# /static/ はファイル名にハッシュが付くので、中身が変われば URL も変わる。
+# 毎回の再検証（ページ遷移ごとに描画を止める CSS の往復）をやめて1年キャッシュする。
+/static/*
+  Cache-Control: public, max-age=31536000, immutable

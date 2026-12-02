@@ -5,6 +5,7 @@ import RssIcon from "@/components/ui/RssIcon";
 import { css, Style } from "hono/css";
 import { raw } from "hono/html";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { POST_TRANSITION_SCRIPT } from "@/lib/view-transition";
 import {
   DEFAULT_DESCRIPTION,
   SITE_NAME,
@@ -14,6 +15,21 @@ import {
   resolveOgImage,
   serializeJsonLd,
 } from "@/lib/site";
+
+const FONT_STYLESHEET =
+  "https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,100..900;1,100..900&family=Noto+Sans+JP:wght@100..900&display=swap";
+
+/** 同一オリジンのページだけ。フィードやサイトマップは描く物が無い */
+const SPECULATION_RULES = {
+  prerender: [
+    {
+      where: {
+        and: [{ href_matches: "/*" }, { not: { href_matches: "/*.xml" } }],
+      },
+      eagerness: "moderate",
+    },
+  ],
+};
 
 const mainClass = css`
   display: grid;
@@ -76,6 +92,8 @@ export default jsxRenderer(
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           {/* data-theme を描画前に確定させる。同期でなければちらつく */}
           <script>{raw(THEME_INIT_SCRIPT)}</script>
+          {/* 遷移の両端の記事にだけ view-transition-name を付ける。pagereveal に間に合うよう同期で */}
+          <script>{raw(POST_TRANSITION_SCRIPT)}</script>
           <link rel="icon" href="/icon.png" type="image/png" />
           <title>{pageTitle}</title>
           <meta name="description" content={pageDescription} />
@@ -107,7 +125,18 @@ export default jsxRenderer(
               dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
             />
           )}
+          {/* CSS 内の @import だと index.css → Google の CSS → woff2 と直列になる。
+              head に並べて index.css と並行に取りに行く */}
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+          <link rel="stylesheet" href={FONT_STYLESHEET} />
           <Link href="/app/styles/index.css" rel="stylesheet" />
+          {/* リンクにホバー（タッチは押下）した時点で遷移先を裏で描いておく。
+              遷移は描き終えたページへの切り替えだけになり、View Transition も待たない */}
+          <script
+            type="speculationrules"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(SPECULATION_RULES) }}
+          />
           <Script src="/app/client.ts" async />
           <Style />
         </head>

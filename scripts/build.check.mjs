@@ -14,6 +14,14 @@
  * 2. 1ページ内で id が重複していないか
  *    ツールチップは id で popover を引く。TechStackTag は名前から id を作るので
  *    （記号を _ に置換）、"C#" と "C_" のような名前が並ぶと黙って別のツールチップが開く。
+ *
+ * 3. 1ページ内で view-transition-name が重複していないか
+ *    同じ名前が2つあると、そのページへの View Transition は丸ごと飛ばされる。
+ *    遷移が普通の画面切り替えに戻るだけで、エラーはコンソールにしか出ない。
+ *
+ * 4. 描画を止める読み込みが直列になっていないか / ハッシュ付き資産がキャッシュされるか
+ *    CSS 内の外部 @import は index.css を読み終えるまで始まらない。
+ *    /static/ に immutable が付かないと、遷移のたびに CSS の再検証で1往復待つ。
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -91,6 +99,37 @@ for (const { name: page, html } of pages) {
   const dup = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
   check(dup.length === 0, page, dup.length ? `重複: ${dup.join(", ")}` : `${ids.length} 個`);
 }
+
+// ─── 3. view-transition-name の重複 ──────────────────────────────────────────
+
+heading("1ページ内で view-transition-name が重複していないか");
+
+for (const { name: page, html } of pages) {
+  // 名前を付けているのは style 属性（app/lib/view-transition.ts）。none は名前ではない
+  const names = [...html.matchAll(/view-transition-name:\s*([^;"]+)/g)]
+    .map((m) => m[1].trim())
+    .filter((n) => n !== "none");
+  const dup = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+  check(dup.length === 0, page, dup.length ? `重複: ${dup.join(", ")}` : `${names.length} 個`);
+}
+
+// ─── 4. 読み込み ─────────────────────────────────────────────────────────────
+
+heading("描画を止める読み込み");
+
+const STATIC = join(DIST, "static");
+for (const file of readdirSync(STATIC).filter((n) => n.endsWith(".css"))) {
+  const chained = /@import\s*(?:url\()?["']?https?:/.test(readFileSync(join(STATIC, file), "utf8"));
+  check(!chained, `外部 @import が無い: ${file}`, "head の <link> で並行に読む");
+}
+
+const headersPath = join(DIST, "_headers");
+const headers = existsSync(headersPath) ? readFileSync(headersPath, "utf8") : "";
+check(
+  /^\/static\/\*\s*\n\s+Cache-Control:[^\n]*immutable/m.test(headers),
+  "/static/* は immutable",
+  "public/_headers",
+);
 
 console.log();
 if (failed) {

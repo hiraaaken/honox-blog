@@ -277,6 +277,47 @@ Foundation を参照し、特定の UI に割り当てる。**Primitive を直�
 
 ---
 
+## ページ遷移
+
+ページ間は MPA のまま、クロスドキュメントの View Transition（`base.css` の `@view-transition { navigation: auto }`）でつなぐ。
+Chrome 126・Safari 18.2 以降。Firefox は普通の画面切り替えになるだけで、壊れない。
+
+| 名前 | 付け先 | 動き |
+|---|---|---|
+| `root` | ページ全体 | クロスフェード |
+| `site-header` | `body > header` | 動かない（全ページ同じなので、無いと遷移のたびに瞬く） |
+| `post-<slug>`（class `post-title`） | 遷移の両端の記事だけ | 形がつながる |
+
+記事ページの h1 は静的に名前を持つ（1ページに1つしか無い）。カードと前後の記事は `data-post-transition` だけを持ち、
+名前は `app/lib/view-transition.ts` の `POST_TRANSITION_SCRIPT` が遷移の瞬間に付ける。
+
+- `pageswap`（離れる側）: 行き先の記事を指す要素に付ける
+- `pagereveal`（入る側）: 来た元の記事を指す要素に付ける（記事 → 一覧へ戻るとき）
+
+> **カードに静的に名前を付けない。**
+> クリックしていないカードの見出しまで「出ていく要素」として残り、新しいページの上に重なって薄れていく。
+> root のクロスフェード（0.2s）より `post-title`（0.3s）が長いので、記事の本文の上に他の記事のタイトルが居残る。
+>
+> 1ページに同じ `view-transition-name` が2つあると、そのページへの遷移は丸ごと飛ばされる。
+> スクリプトは1つ付けたら止める。静的に付く分は `scripts/build.check.mjs` が検査している。
+
+> **`pagereveal` は最初の描画の前に来る。** 受けるスクリプトは `<head>` の同期スクリプトに置く。
+> `client.ts`（async の module）では間に合わない。
+
+### 速さ
+
+遷移が滑らかに見えるかは、ほぼ「次のページの描画を止めるものが揃うまでの時間」で決まる。
+
+- **先読み**: `_renderer.tsx` の Speculation Rules（`prerender` / `moderate`）。ホバーで裏に描いておくので、クリック時は切り替えだけになる
+- **CSS のキャッシュ**: Workers Assets の既定は `max-age=0, must-revalidate`。`public/_headers` で `/static/*` を `immutable` にしてある。無いと遷移のたびに CSS の再検証で1往復待つ
+- **フォント**: Google Fonts は `<head>` の `<link>` で読む。CSS 内の `@import` に戻すと index.css を読み終えるまで始まらず、直列になる
+
+> **先読みされたページは、読み込みから表示まで間が空く。**
+> その間にテーマを切り替えると、`storage` イベントが届かず古い配色で出る。
+> `THEME_INIT_SCRIPT` が `prerenderingchange`（と bfcache 復帰の `pageshow`）で `localStorage` を読み直している。
+
+---
+
 ## 横漏れを封じるときは `clip`。`hidden` を使わない
 
 記事の目次は `scroll-target-group` と `:target-current` で、JS なしにアクティブな見出しを出し分けている。
