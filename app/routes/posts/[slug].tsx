@@ -4,7 +4,7 @@ import { Tag } from "../../components/Tag";
 import { TableOfContents, MobileTOC } from "../../components/TableOfContents";
 import { PostDate } from "../../components/PostDate";
 import { css } from "hono/css";
-import { postTransitionStyle } from "@/lib/view-transition";
+import { POST_TRANSITION_ATTRIBUTE, postTransitionStyle } from "@/lib/view-transition";
 
 const postLayout = css`
   max-width: var(--content-max-width);
@@ -445,7 +445,7 @@ export default createRoute(async (c) => {
           {prev ? (
             <a href={`/posts/${prev.slug}`} class="nav-link prev">
               <div class="nav-direction">← 前の記事</div>
-              <div class="nav-title" style={postTransitionStyle(prev.slug)}>
+              <div class="nav-title" {...{ [POST_TRANSITION_ATTRIBUTE]: prev.slug }}>
                 {prev.title}
               </div>
             </a>
@@ -455,7 +455,7 @@ export default createRoute(async (c) => {
           {next ? (
             <a href={`/posts/${next.slug}`} class="nav-link next">
               <div class="nav-direction">次の記事 →</div>
-              <div class="nav-title" style={postTransitionStyle(next.slug)}>
+              <div class="nav-title" {...{ [POST_TRANSITION_ATTRIBUTE]: next.slug }}>
                 {next.title}
               </div>
             </a>

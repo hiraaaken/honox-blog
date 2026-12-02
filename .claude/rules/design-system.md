@@ -286,13 +286,23 @@ Chrome 126・Safari 18.2 以降。Firefox は普通の画面切り替えにな�
 |---|---|---|
 | `root` | ページ全体 | クロスフェード |
 | `site-header` | `body > header` | 動かない（全ページ同じなので、無いと遷移のたびに瞬く） |
-| `post-<slug>`（class `post-title`） | カードの見出し・記事の h1・前後の記事 | 形がつながる |
+| `post-<slug>`（class `post-title`） | 遷移の両端の記事だけ | 形がつながる |
 
-`post-<slug>` は `app/lib/view-transition.ts` が作る。
+記事ページの h1 は静的に名前を持つ（1ページに1つしか無い）。カードと前後の記事は `data-post-transition` だけを持ち、
+名前は `app/lib/view-transition.ts` の `POST_TRANSITION_SCRIPT` が遷移の瞬間に付ける。
 
-> **1ページに同じ `view-transition-name` が2つあると、そのページへの遷移は丸ごと飛ばされる。**
-> 同じ記事のカードを1ページに2枚並べたくなったときが危ない。
-> エラーはコンソールにしか出ないので、`scripts/build.check.mjs` が静的ページを検査している。
+- `pageswap`（離れる側）: 行き先の記事を指す要素に付ける
+- `pagereveal`（入る側）: 来た元の記事を指す要素に付ける（記事 → 一覧へ戻るとき）
+
+> **カードに静的に名前を付けない。**
+> クリックしていないカードの見出しまで「出ていく要素」として残り、新しいページの上に重なって薄れていく。
+> root のクロスフェード（0.2s）より `post-title`（0.3s）が長いので、記事の本文の上に他の記事のタイトルが居残る。
+>
+> 1ページに同じ `view-transition-name` が2つあると、そのページへの遷移は丸ごと飛ばされる。
+> スクリプトは1つ付けたら止める。静的に付く分は `scripts/build.check.mjs` が検査している。
+
+> **`pagereveal` は最初の描画の前に来る。** 受けるスクリプトは `<head>` の同期スクリプトに置く。
+> `client.ts`（async の module）では間に合わない。
 
 ### 速さ
 

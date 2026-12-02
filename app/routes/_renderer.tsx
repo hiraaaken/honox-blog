@@ -5,6 +5,7 @@ import RssIcon from "@/components/ui/RssIcon";
 import { css, Style } from "hono/css";
 import { raw } from "hono/html";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { POST_TRANSITION_SCRIPT } from "@/lib/view-transition";
 import {
   DEFAULT_DESCRIPTION,
   SITE_NAME,
@@ -91,6 +92,8 @@ export default jsxRenderer(
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           {/* data-theme を描画前に確定させる。同期でなければちらつく */}
           <script>{raw(THEME_INIT_SCRIPT)}</script>
+          {/* 遷移の両端の記事にだけ view-transition-name を付ける。pagereveal に間に合うよう同期で */}
+          <script>{raw(POST_TRANSITION_SCRIPT)}</script>
           <link rel="icon" href="/icon.png" type="image/png" />
           <title>{pageTitle}</title>
           <meta name="description" content={pageDescription} />

@@ -3,7 +3,7 @@ import { PostSummary } from "@/types";
 import { Tag } from "@/components/Tag";
 import { NewLabel } from "@/components/ui/NewLabel";
 import { PostDate } from "@/components/PostDate";
-import { postTransitionStyle } from "@/lib/view-transition";
+import { POST_TRANSITION_ATTRIBUTE } from "@/lib/view-transition";
 
 const isNewPost = (publishedAt: string, withinDays = 3): boolean => {
   const published = new Date(publishedAt);
@@ -113,7 +113,7 @@ export const PostCard = ({ slug, title, tags, description, publishedAt }: PostSu
   return (
     <article class={postCardClass}>
       {isNewPost(publishedAt) && <NewLabel />}
-      <header style={postTransitionStyle(slug)}>
+      <header {...{ [POST_TRANSITION_ATTRIBUTE]: slug }}>
         <h2 class={postCardTitleClass}>
           <a href={`/posts/${slug}`} class={cardLinkClass}>
             {title}
