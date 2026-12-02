@@ -277,6 +277,37 @@ Foundation を参照し、特定の UI に割り当てる。**Primitive を直�
 
 ---
 
+## ページ遷移
+
+ページ間は MPA のまま、クロスドキュメントの View Transition（`base.css` の `@view-transition { navigation: auto }`）でつなぐ。
+Chrome 126・Safari 18.2 以降。Firefox は普通の画面切り替えになるだけで、壊れない。
+
+| 名前 | 付け先 | 動き |
+|---|---|---|
+| `root` | ページ全体 | クロスフェード |
+| `site-header` | `body > header` | 動かない（全ページ同じなので、無いと遷移のたびに瞬く） |
+| `post-<slug>`（class `post-title`） | カードの見出し・記事の h1・前後の記事 | 形がつながる |
+
+`post-<slug>` は `app/lib/view-transition.ts` が作る。
+
+> **1ページに同じ `view-transition-name` が2つあると、そのページへの遷移は丸ごと飛ばされる。**
+> 同じ記事のカードを1ページに2枚並べたくなったときが危ない。
+> エラーはコンソールにしか出ないので、`scripts/build.check.mjs` が静的ページを検査している。
+
+### 速さ
+
+遷移が滑らかに見えるかは、ほぼ「次のページの描画を止めるものが揃うまでの時間」で決まる。
+
+- **先読み**: `_renderer.tsx` の Speculation Rules（`prerender` / `moderate`）。ホバーで裏に描いておくので、クリック時は切り替えだけになる
+- **CSS のキャッシュ**: Workers Assets の既定は `max-age=0, must-revalidate`。`public/_headers` で `/static/*` を `immutable` にしてある。無いと遷移のたびに CSS の再検証で1往復待つ
+- **フォント**: Google Fonts は `<head>` の `<link>` で読む。CSS 内の `@import` に戻すと index.css を読み終えるまで始まらず、直列になる
+
+> **先読みされたページは、読み込みから表示まで間が空く。**
+> その間にテーマを切り替えると、`storage` イベントが届かず古い配色で出る。
+> `THEME_INIT_SCRIPT` が `prerenderingchange`（と bfcache 復帰の `pageshow`）で `localStorage` を読み直している。
+
+---
+
 ## 横漏れを封じるときは `clip`。`hidden` を使わない
 
 記事の目次は `scroll-target-group` と `:target-current` で、JS なしにアクティブな見出しを出し分けている。

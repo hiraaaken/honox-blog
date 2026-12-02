@@ -27,11 +27,14 @@ export const THEME_INIT_SCRIPT = `{
   const root = document.documentElement;
 
   // 未設定も壊れた値も system。既定を書き戻さないので、触らない閲覧者には何も保存しない
-  let current = "system";
-  try {
-    const stored = window.localStorage.getItem(KEY);
-    if (VALUES.includes(stored)) current = stored;
-  } catch {}
+  const read = () => {
+    try {
+      const stored = window.localStorage.getItem(KEY);
+      if (VALUES.includes(stored)) return stored;
+    } catch {}
+    return "system";
+  };
+  let current = read();
 
   /** DOM への反映だけを行う。状態の更新は apply() が同期で済ませている */
   const paint = (choice) => {
@@ -87,6 +90,18 @@ export const THEME_INIT_SCRIPT = `{
     if (e.key !== KEY) return;
     const next = VALUES.includes(e.newValue) ? e.newValue : "system";
     if (next !== current) apply(next);
+  });
+
+  // 先読み（Speculation Rules の prerender）や bfcache のページは、読み込みから表示まで
+  // 間が空く。その間に切り替えられた分を、表示の瞬間に読み直して合わせる。
+  // ここは遷移の途中なので View Transition を挟まず即座に塗る
+  const resync = () => {
+    const next = read();
+    if (next !== current) paint((current = next));
+  };
+  document.addEventListener("prerenderingchange", resync);
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) resync();
   });
 
   document.addEventListener("DOMContentLoaded", () => paint(current));

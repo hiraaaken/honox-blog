@@ -389,11 +389,36 @@ h3 {
   }
 }
 
-/* テーマ切り替えの全画面クロスフェード。
+/* テーマ切り替えとページ遷移の全画面クロスフェード。
    既定の 0.25s は地と面が同時に入れ替わるには少し長い */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--duration-base);
+}
+
+/* ヘッダーは全ページで同じなので、クロスフェードから外してその場に留める。
+   名前が無いと root と一緒に薄れて、遷移のたびにヘッダーが瞬く */
+body > header {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(site-header) {
+  animation-duration: var(--duration-base);
+}
+
+/* 一覧のカードの見出し → 記事の h1（app/lib/view-transition.ts）。
+   大きさも折り返しも違うので、伸ばさず左上に揃えて縦横比を保つ */
+::view-transition-group(*.post-title) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-standard);
+}
+
+::view-transition-old(*.post-title),
+::view-transition-new(*.post-title) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left top;
 }
 
 @media (prefers-reduced-motion: reduce) {

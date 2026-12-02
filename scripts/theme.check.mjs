@@ -174,6 +174,10 @@ function mount({
       ),
     storage: (key, newValue) => (winListeners.storage ?? []).forEach((h) => h({ key, newValue })),
     ready: () => (docListeners.DOMContentLoaded ?? []).forEach((h) => h()),
+    /** 別タブが書き込んだ状態を作る。storage イベントは届かない（先読み中・bfcache 中） */
+    writeElsewhere: (value) => store.set("theme", value),
+    prerenderActivate: () => (docListeners.prerenderingchange ?? []).forEach((h) => h({})),
+    pageshow: (persisted) => (winListeners.pageshow ?? []).forEach((h) => h({ persisted })),
   };
 }
 
@@ -347,6 +351,26 @@ heading("別タブとの同期");
 
   dom.storage("theme", null); // localStorage.clear() で newValue は null
   check(dom.attribute === null, "クリアされたら system に戻る", "属性なし");
+}
+
+heading("先読み・bfcache からの表示");
+
+{
+  const dom = mount({ stored: "light" });
+  dom.writeElsewhere("dark");
+  dom.prerenderActivate();
+  check(dom.attribute === "dark", "先読みページは表示時に読み直す", "prerenderingchange");
+  check(dom.pendingTransitions === 0, "読み直しは View Transition を挟まない", "遷移の途中なので");
+}
+{
+  const dom = mount({ stored: "dark" });
+  dom.writeElsewhere("system");
+  dom.pageshow(false);
+  check(dom.attribute === "dark", "通常の pageshow では読み直さない", "persisted: false");
+  dom.pageshow(true);
+  check(dom.attribute === null, "bfcache からの復帰では読み直す", "persisted: true");
+  dom.ready();
+  check(dom.checked() === "true,false,false,true,false,false", "radio も合わせる", dom.checked());
 }
 
 heading("View Transition");
