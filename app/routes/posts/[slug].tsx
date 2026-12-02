@@ -1,4 +1,6 @@
 import { createRoute } from "honox/factory";
+import { ssgParams } from "hono/ssg";
+import { getPosts } from "../../lib/post";
 import { getPostBySlug, getAdjacentPosts } from "../../lib/post";
 import { Tag } from "../../components/Tag";
 import { TableOfContents, MobileTOC } from "../../components/TableOfContents";
@@ -405,74 +407,77 @@ const postNavigation = css`
   }
 `;
 
-export default createRoute(async (c) => {
-  const slug = c.req.param("slug") || "";
-  const post = await getPostBySlug(slug);
+export default createRoute(
+  ssgParams(async () => (await getPosts()).map(({ slug }) => ({ slug }))),
+  async (c) => {
+    const slug = c.req.param("slug") || "";
+    const post = await getPostBySlug(slug);
 
-  if (!post) {
-    return c.notFound();
-  }
+    if (!post) {
+      return c.notFound();
+    }
 
-  const { title, description, publishedAt, updatedAt, tags, Content, headings } = post;
+    const { title, description, publishedAt, updatedAt, tags, Content, headings } = post;
 
-  const { prev, next } = await getAdjacentPosts(slug);
+    const { prev, next } = await getAdjacentPosts(slug);
 
-  return c.render(
-    <div class={postLayout}>
-      <div class={contentArea}>
-        <article class={postArticle}>
-          <header class={postHeader}>
-            <h1 class="title" style={postTransitionStyle(slug)}>
-              {title}
-            </h1>
-            <p class="description">{description}</p>
-            <div class="meta">
-              <PostDate publishedAt={publishedAt} updatedAt={updatedAt} />
-            </div>
-            <div class="tags">
-              {tags.map((tag) => (
-                <Tag tag={tag} size="sm" key={tag} />
-              ))}
-            </div>
-          </header>
-          <MobileTOC headings={headings} />
-          <section class={postContent}>
-            <Content />
-          </section>
-        </article>
-        <TableOfContents headings={headings} />
-        <nav class={postNavigation}>
-          {prev ? (
-            <a href={`/posts/${prev.slug}`} class="nav-link prev">
-              <div class="nav-direction">← 前の記事</div>
-              <div class="nav-title" {...{ [POST_TRANSITION_ATTRIBUTE]: prev.slug }}>
-                {prev.title}
+    return c.render(
+      <div class={postLayout}>
+        <div class={contentArea}>
+          <article class={postArticle}>
+            <header class={postHeader}>
+              <h1 class="title" style={postTransitionStyle(slug)}>
+                {title}
+              </h1>
+              <p class="description">{description}</p>
+              <div class="meta">
+                <PostDate publishedAt={publishedAt} updatedAt={updatedAt} />
               </div>
-            </a>
-          ) : (
-            <div class="nav-placeholder"></div>
-          )}
-          {next ? (
-            <a href={`/posts/${next.slug}`} class="nav-link next">
-              <div class="nav-direction">次の記事 →</div>
-              <div class="nav-title" {...{ [POST_TRANSITION_ATTRIBUTE]: next.slug }}>
-                {next.title}
+              <div class="tags">
+                {tags.map((tag) => (
+                  <Tag tag={tag} size="sm" key={tag} />
+                ))}
               </div>
-            </a>
-          ) : (
-            <div class="nav-placeholder"></div>
-          )}
-        </nav>
-      </div>
-    </div>,
-    {
-      title,
-      description,
-      path: `/posts/${slug}`,
-      type: "article",
-      image: post.image,
-      publishedAt,
-      updatedAt,
-    },
-  );
-});
+            </header>
+            <MobileTOC headings={headings} />
+            <section class={postContent}>
+              <Content />
+            </section>
+          </article>
+          <TableOfContents headings={headings} />
+          <nav class={postNavigation}>
+            {prev ? (
+              <a href={`/posts/${prev.slug}`} class="nav-link prev">
+                <div class="nav-direction">← 前の記事</div>
+                <div class="nav-title" {...{ [POST_TRANSITION_ATTRIBUTE]: prev.slug }}>
+                  {prev.title}
+                </div>
+              </a>
+            ) : (
+              <div class="nav-placeholder"></div>
+            )}
+            {next ? (
+              <a href={`/posts/${next.slug}`} class="nav-link next">
+                <div class="nav-direction">次の記事 →</div>
+                <div class="nav-title" {...{ [POST_TRANSITION_ATTRIBUTE]: next.slug }}>
+                  {next.title}
+                </div>
+              </a>
+            ) : (
+              <div class="nav-placeholder"></div>
+            )}
+          </nav>
+        </div>
+      </div>,
+      {
+        title,
+        description,
+        path: `/posts/${slug}`,
+        type: "article",
+        image: post.image,
+        publishedAt,
+        updatedAt,
+      },
+    );
+  },
+);

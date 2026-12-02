@@ -1,4 +1,6 @@
 import { createRoute } from "honox/factory";
+import { ssgParams } from "hono/ssg";
+import { getAllTags } from "../../lib/post";
 import { getPostsByTag } from "../../lib/post";
 import { PostCard } from "../../components/PostCard";
 import { css } from "hono/css";
@@ -43,39 +45,42 @@ const postsGrid = css`
   }
 `;
 
-export default createRoute(async (c) => {
-  const tag = c.req.param("tag");
-  if (!tag) return c.notFound();
+export default createRoute(
+  ssgParams(async () => (await getAllTags()).map(({ tag }) => ({ tag }))),
+  async (c) => {
+    const tag = c.req.param("tag");
+    if (!tag) return c.notFound();
 
-  const posts = await getPostsByTag(tag);
+    const posts = await getPostsByTag(tag);
 
-  return c.render(
-    <>
-      <section class={postsSection}>
-        <header class={postsHeader}>
-          <h1>#{tag}</h1>
-          <span>
-            {posts.length} {posts.length === 1 ? "post" : "posts"}
-          </span>
-        </header>
+    return c.render(
+      <>
+        <section class={postsSection}>
+          <header class={postsHeader}>
+            <h1>#{tag}</h1>
+            <span>
+              {posts.length} {posts.length === 1 ? "post" : "posts"}
+            </span>
+          </header>
 
-        {posts.length === 0 ? (
-          <div class={noPostsCard}>
-            <p>No posts found with this tag.</p>
-          </div>
-        ) : (
-          <div class={postsGrid}>
-            {posts.map((post) => (
-              <PostCard key={post.slug} {...post} />
-            ))}
-          </div>
-        )}
-      </section>
-    </>,
-    {
-      title: `#${tag} の記事一覧`,
-      description: `「${tag}」タグが付けられた記事の一覧です。`,
-      path: `/tags/${tag}`,
-    },
-  );
-});
+          {posts.length === 0 ? (
+            <div class={noPostsCard}>
+              <p>No posts found with this tag.</p>
+            </div>
+          ) : (
+            <div class={postsGrid}>
+              {posts.map((post) => (
+                <PostCard key={post.slug} {...post} />
+              ))}
+            </div>
+          )}
+        </section>
+      </>,
+      {
+        title: `#${tag} の記事一覧`,
+        description: `「${tag}」タグが付けられた記事の一覧です。`,
+        path: `/tags/${tag}`,
+      },
+    );
+  },
+);

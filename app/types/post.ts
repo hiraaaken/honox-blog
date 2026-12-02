@@ -126,6 +126,9 @@ export type CountTags = (posts: readonly PostSummary[]) => TagCount[];
 /** 年月ごとの投稿数（新しい順） */
 export type BuildArchives = (posts: readonly PostSummary[]) => Archive[];
 
+/** 年月別一覧のパス。"2026-08" → "/archive/2026/08" */
+export type ArchivePath = (archive: Pick<Archive, "yearMonth">) => string;
+
 /** 一覧（新しい順）の中での前後。prev が新しい側、next が古い側 */
 export type FindAdjacent = (posts: readonly PostSummary[], slug: string) => AdjacentPosts;
 

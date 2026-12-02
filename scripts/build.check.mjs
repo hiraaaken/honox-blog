@@ -22,10 +22,14 @@
  * 4. 描画を止める読み込みが直列になっていないか / ハッシュ付き資産がキャッシュされるか
  *    CSS 内の外部 @import は index.css を読み終えるまで始まらない。
  *    /static/ に immutable が付かないと、遷移のたびに CSS の再検証で1往復待つ。
+ *
+ * 5. 公開記事がすべて静的 HTML になっているか / 内部リンクの行き先が静的に在るか
+ *    ssgParams の漏れは、そのページだけ Worker に落ちて動くので気づけない。
+ *    逆に静的ページが Worker 前提のリンク（?year= など）を持つと、クエリは Worker に届かない。
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -46,8 +50,9 @@ if (!existsSync(DIST)) {
   process.exit(1);
 }
 
-const pages = readdirSync(DIST)
+const pages = readdirSync(DIST, { recursive: true, encoding: "utf8" })
   .filter((name) => name.endsWith(".html"))
+  .sort()
   .map((name) => ({ name, html: readFileSync(join(DIST, name), "utf8") }));
 
 const count = (html, pattern) => html.match(pattern)?.length ?? 0;
@@ -130,6 +135,48 @@ check(
   "/static/* は immutable",
   "public/_headers",
 );
+
+// ─── 5. 静的化 ───────────────────────────────────────────────────────────────
+
+heading("公開記事がすべて静的 HTML になっているか");
+
+const postFiles = readdirSync(join(ROOT, "app/posts"), { recursive: true, encoding: "utf8" })
+  .filter((name) => name.endsWith(".mdx"))
+  .filter(
+    (name) => !/^draft:\s*true\s*$/m.test(readFileSync(join(ROOT, "app/posts", name), "utf8")),
+  );
+for (const name of postFiles) {
+  const slug = basename(name, ".mdx");
+  check(
+    existsSync(join(DIST, "posts", `${slug}.html`)),
+    `/posts/${slug}`,
+    `dist/posts/${slug}.html`,
+  );
+}
+check(postFiles.length > 0, "記事を1つ以上検出した", `${postFiles.length} 本`);
+
+heading("内部リンクの行き先が静的に在るか");
+
+/** Workers Assets の html_handling（auto-trailing-slash）と同じ引き方 */
+const resolveStatic = (path) => {
+  const file = decodeURIComponent(path).replace(/^\//, "");
+  if (file === "") return "index.html";
+  return /\.[a-z0-9]+$/i.test(file) ? file : `${file}.html`;
+};
+
+for (const { name: page, html } of pages) {
+  const hrefs = [...new Set([...html.matchAll(/\shref="(\/[^"#]*)/g)].map((m) => m[1]))]
+    // /static/ はクライアントのビルド物。ここでは見ない
+    .filter((href) => !href.startsWith("/static/"));
+  const broken = hrefs.filter(
+    (href) => href.includes("?") || !existsSync(join(DIST, resolveStatic(href))),
+  );
+  check(
+    broken.length === 0,
+    page,
+    broken.length ? `静的に無い: ${broken.join(", ")}` : `${hrefs.length} 個`,
+  );
+}
 
 console.log();
 if (failed) {

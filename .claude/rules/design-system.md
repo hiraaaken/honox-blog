@@ -34,14 +34,15 @@
 
 **正は `localStorage` ただ一つ。サーバは `data-theme` を決めない。**
 
-cookie で持ってはいけない。`vite.config.ts` の `@hono/vite-ssg` が `/` `/posts` `/tags` `/about` を静的 HTML として `dist/` に吐き、`wrangler.jsonc` の `assets` 設定により Workers Assets が Worker より先に応答する（`run_worker_first` の既定は false）。**これらのパスでは Worker が起動しないので、サーバは cookie を読めない。** 実際それで切り替えが効かなくなっていた（#78）。
+cookie で持ってはいけない。`vite.config.ts` の `@hono/vite-ssg` が全ページを静的 HTML として `dist/` に吐き、`wrangler.jsonc` の `assets` 設定により Workers Assets が Worker より先に応答する（`run_worker_first` の既定は false）。**Worker が起動しないので、サーバは cookie を読めない。** 実際それで切り替えが効かなくなっていた（#78）。
 
 ```
 GET /                     → dist/index.html（Worker は起動しない）
-GET /posts/:slug          → Worker が起動する
+GET /posts/:slug          → dist/posts/:slug.html（同上）
+GET /posts/存在しない     → Worker が起動して 404
 ```
 
-サイトの半分がサーバを通らない以上、cookie は権威を持てない。静的・動的どちらのページでも同じに読める場所は `localStorage` しかない。
+ほぼ全部がサーバを通らない以上、cookie は権威を持てない。どのページでも同じに読める場所は `localStorage` しかない。
 
 | 置き場所 | 役割 |
 |---|---|
