@@ -34,6 +34,14 @@ Node と pnpm のバージョンは `vp` が `package.json` の `devEngines.runt
 - `hono` は `4.11.7` に固定している。4.11.8 以降は jsx の `Context.Provider` が非同期の子の描画が終わるまで値を戻さなくなり、honox が `hono/css` を使う island の後ろに並ぶ island を `<honox-island>` で包まなくなる（`/about` の `TechStackTag` がハイドレートされない）。上げるときは `vp run build && vp run check:build` が通るか確認する（CI でも走る）
 - `shiki` / `@shikijs/rehype` は 3 系に留めている。4 系ではネストした CSS のコード例のハイライトが崩れる
 
+### 全ページ SSG
+
+`@hono/vite-ssg` が全ページを `dist/` に静的 HTML として吐き、Workers Assets が Worker より先に返す。Worker が動くのは静的に無いパス（404）だけ。
+
+- 動的ルート（`[slug]` など）には `ssgParams` を付ける。付け忘れても Worker に落ちて動くので気づけない（`check:build` が検出する）
+- **クエリで出し分けない。** `/posts?year=…` は `dist/posts.html` が返り、クエリは Worker に届かない。パスにする（例: `/archive/2026/08`）
+- **描画時の `new Date()` はビルド時刻になる。** 閲覧時刻で決めたいもの（NEW ラベルなど）はクライアントで決める（`app/lib/new-post.ts` → `app/client.ts`）
+
 ### 整形の対象外
 
 `*.md` / `*.mdx` は Oxfmt の対象外（`vite.config.ts` の `fmt.ignorePatterns`）。埋め込みコードまで整形され、記事のコード例が書き換わるため。

@@ -3,14 +3,8 @@ import { PostSummary } from "@/types";
 import { Tag } from "@/components/Tag";
 import { NewLabel } from "@/components/ui/NewLabel";
 import { PostDate } from "@/components/PostDate";
+import { newUntil } from "@/lib/new-post";
 import { POST_TRANSITION_ATTRIBUTE } from "@/lib/view-transition";
-
-const isNewPost = (publishedAt: string, withinDays = 3): boolean => {
-  const published = new Date(publishedAt);
-  const now = new Date();
-  const diffMs = now.getTime() - published.getTime();
-  return diffMs >= 0 && diffMs < withinDays * 24 * 60 * 60 * 1000;
-};
 
 const postCardClass = css`
   display: grid;
@@ -112,7 +106,8 @@ const cardLinkClass = css`
 export const PostCard = ({ slug, title, tags, description, publishedAt }: PostSummary) => {
   return (
     <article class={postCardClass}>
-      {isNewPost(publishedAt) && <NewLabel />}
+      {/* ビルド時点で期限切れのものは描かない。出すかどうかは閲覧時刻で client.ts が決める */}
+      {Date.now() < newUntil(publishedAt) && <NewLabel publishedAt={publishedAt} />}
       <header {...{ [POST_TRANSITION_ATTRIBUTE]: slug }}>
         <h2 class={postCardTitleClass}>
           <a href={`/posts/${slug}`} class={cardLinkClass}>

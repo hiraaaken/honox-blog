@@ -44,13 +44,6 @@ const postsGrid = css`
 `;
 
 export default createRoute(async (c) => {
-  const year = c.req.query("year");
-  const month = c.req.query("month");
-
-  if (year && month) {
-    return c.redirect(`/archive?year=${year}&month=${month}`);
-  }
-
   const posts = await getPosts();
 
   return c.render(

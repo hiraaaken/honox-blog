@@ -18,6 +18,7 @@ import type {
   ToYearMonth,
   CountTags,
   BuildArchives,
+  ArchivePath,
   FindAdjacent,
   FindModuleBySlug,
 } from "@/types";
@@ -89,6 +90,10 @@ export const buildArchives: BuildArchives = (posts) => {
     return { year: Number(year), month: Number(month), yearMonth, count };
   }).sort((a, b) => b.yearMonth.localeCompare(a.yearMonth));
 };
+
+// クエリ（?year=&month=）にしない。/posts は静的ファイルが先に返り、クエリは Worker に届かない
+export const archivePath: ArchivePath = ({ yearMonth }) =>
+  `/archive/${yearMonth.replace("-", "/")}`;
 
 export const findAdjacent: FindAdjacent = (posts, slug) => {
   const index = posts.findIndex((post) => post.slug === slug);

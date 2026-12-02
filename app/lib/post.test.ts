@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import type { Heading, MDXModule, MDXModuleMap, PostSummary } from "@/types";
 import {
+  archivePath,
   buildArchives,
   countTags,
   extractSlugFromPath,
@@ -180,5 +181,16 @@ describe("findAdjacent", () => {
 
   test("見つからなければ両方 null", () => {
     expect(findAdjacent(posts, "missing")).toEqual({ prev: null, next: null });
+  });
+});
+
+describe("archivePath", () => {
+  test("年と月をパスに分ける", () => {
+    expect(archivePath({ yearMonth: "2026-08" })).toBe("/archive/2026/08");
+  });
+
+  test("buildArchives の結果をそのまま渡せる", () => {
+    const [archive] = buildArchives([post("a", "2026-07-31T20:00:00Z")]);
+    expect(archivePath(archive)).toBe("/archive/2026/08");
   });
 });

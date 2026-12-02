@@ -1,4 +1,5 @@
 import { css } from "hono/css";
+import { NEW_LABEL_ATTRIBUTE } from "@/lib/new-post";
 
 const newLabelClass = css`
   position: absolute;
@@ -77,8 +78,16 @@ const newLabelTextClass = css`
     2px 2px 0 var(--new-label-outline);
 `;
 
-export const NewLabel = () => (
-  <div class={newLabelClass} aria-label="新着記事">
+type NewLabelProps = { publishedAt: string };
+
+/** 既定は hidden。JS が無ければ出さない（古い NEW が残るより良い） */
+export const NewLabel = ({ publishedAt }: NewLabelProps) => (
+  <div
+    class={newLabelClass}
+    aria-label="新着記事"
+    hidden
+    {...{ [NEW_LABEL_ATTRIBUTE]: publishedAt }}
+  >
     <div class={newLabelShapeClass}></div>
     <span class={newLabelTextClass}>NEW!</span>
   </div>

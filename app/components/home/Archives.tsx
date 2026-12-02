@@ -1,4 +1,4 @@
-import { getArchives } from "@/lib/post";
+import { archivePath, getArchives } from "@/lib/post";
 import { css } from "hono/css";
 
 const archiveClass = css`
@@ -41,16 +41,12 @@ export const Archives = async () => {
         <h2>Archives</h2>
       </header>
       <div class={archiveListClass}>
-        {archives.map(({ year, month, count }) => (
-          <a
-            href={`/posts?year=${year}&month=${month}`}
-            key={`${year}-${month}`}
-            class={archiveLinkClass}
-          >
+        {archives.map((archive) => (
+          <a href={archivePath(archive)} key={archive.yearMonth} class={archiveLinkClass}>
             <span>
-              {year}年{month}月
+              {archive.year}年{archive.month}月
             </span>
-            <span class="archive-count">({count})</span>
+            <span class="archive-count">({archive.count})</span>
           </a>
         ))}
       </div>
