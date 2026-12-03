@@ -18,7 +18,7 @@ export type ThemeChoice = (typeof THEME_CHOICES)[number]["value"];
  * ちらつきを防げない（`scripts/theme.check.mjs` の前提）。
  *
  * グローバルは `document` と `window` だけを触る。検査が偽 DOM を差し込めるように、
- * `localStorage` や `matchMedia` も裸で参照せず `window.` を経由する。
+ * `localStorage` や `getComputedStyle` も裸で参照せず `window.` を経由する。
  */
 export const THEME_INIT_SCRIPT = `{
   const KEY = "theme";
@@ -51,13 +51,16 @@ export const THEME_INIT_SCRIPT = `{
     }
   };
 
+  // テーマは一瞬で切り替える。クロスフェードは挟まない（View Transition を使うと、名前付きの
+  // ヘッダーが開いたサイドメニューの上に一瞬浮く）。各要素の transition も切り替えの瞬間だけ止める。
+  // 残っていると body・カード・タグがそれぞれの速さで色を遷移し、ばらばらに追いつく
   const apply = (choice) => {
-    // View Transition の callback は次フレームなので、状態はここで同期に確定させる。
-    // でないと連打したとき2回目が古い current から計算してしまう
     current = choice;
-    if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      document.startViewTransition(() => paint(choice));
-    else paint(choice);
+    root.dataset.themeSwitching = "";
+    paint(choice);
+    // transition: none のままスタイルを一度確定させてから外す。外した後は値が変わらないので遷移しない
+    window.getComputedStyle(root).color;
+    delete root.dataset.themeSwitching;
   };
 
   /** この閲覧者自身の選択。別タブ発の変更は保存しないので apply() と分けている */
@@ -94,7 +97,7 @@ export const THEME_INIT_SCRIPT = `{
 
   // 先読み（Speculation Rules の prerender）や bfcache のページは、読み込みから表示まで
   // 間が空く。その間に切り替えられた分を、表示の瞬間に読み直して合わせる。
-  // ここは遷移の途中なので View Transition を挟まず即座に塗る
+  // ここは遷移の途中なので、そのまま塗る
   const resync = () => {
     const next = read();
     if (next !== current) paint((current = next));

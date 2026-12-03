@@ -94,17 +94,18 @@ Firefox 120・Safari 17.5）。無いとトークンが全部無効値になっ�
 `tabindex` はサーバが既定（`system`）を `0`、残りを `-1` で描き、
 保存値が違う閲覧者の分はスクリプトが読み込み時に直す。
 
-### 切り替えは View Transition でクロスフェードする
+### 切り替えは一瞬で済ませる
 
-`document.startViewTransition()`（Baseline low / 2025-10-14、Chrome 111・Firefox 144・
-Safari 18）。非対応なら即座に切り替わるだけで、壊れない。
+クロスフェードは挟まない。クリックした瞬間に `data-theme` を書き換え、通信も発生しない。
 
-`prefers-reduced-motion: reduce` は**二重に**尊重する。JS 側で `startViewTransition` を
-呼ばず、CSS 側でも `::view-transition-*` のアニメーションを止める（`base.css`）。
+その瞬間だけ `:root[data-theme-switching]` で全要素の `transition` を止める（`base.css`）。
+止めないと body・カード・タグがそれぞれの `transition` で色を追いかけ、ばらばらに切り替わる。
+`getComputedStyle` で一度スタイルを確定させてから属性を外すので、外した後に遷移は起きない。
 
-> **View Transition を挟むと `data-theme` の反映が1フレーム遅れる。**
-> callback は次フレームに回るので、状態変数は callback の外で**同期に**確定させること。
-> でないと連打したとき2回目が古い値から計算して巻き戻る。
+> **テーマ切り替えに View Transition を使わない。**
+> 以前は `document.startViewTransition()` でクロスフェードしていたが、モバイルでサイドメニューを
+> 開いたまま切り替えると、ヘッダーが一瞬メニューの上に浮いた。名前付きの要素（`site-header`）は、
+> 開いたメニュー（top layer。root の画像に含まれる）より上に描かれるため。
 
 > **切り替えを island にしない。**
 > hono 4.11.8 以降の jsx は、`Context.Provider` の子の描画が非同期だと、値を戻すのを
@@ -289,18 +290,24 @@ Chrome 126・Safari 18.2 以降。Firefox は普通の画面切り替えにな�
 | `site-header` | `body > header` | 動かない（全ページ同じなので、無いと遷移のたびに瞬く） |
 | `post-<slug>`（class `post-title`） | 遷移の両端の記事だけ | 形がつながる |
 
-記事ページの h1 は静的に名前を持つ（1ページに1つしか無い）。カードと前後の記事は `data-post-transition` だけを持ち、
-名前は `app/lib/view-transition.ts` の `POST_TRANSITION_SCRIPT` が遷移の瞬間に付ける。
+名前は静的に付けない。記事の h1・カード・前後の記事は `data-post-transition` だけを持ち、
+`app/lib/view-transition.ts` の `POST_TRANSITION_SCRIPT` が遷移の瞬間に付ける。
 
-- `pageswap`（離れる側）: 行き先の記事を指す要素に付ける
-- `pagereveal`（入る側）: 来た元の記事を指す要素に付ける（記事 → 一覧へ戻るとき）
+- `pageswap`（離れる側）: ヘッダー・このページの記事・行き先の記事
+- `pagereveal`（入る側）: ヘッダー・このページの記事・来た元の記事（記事 → 一覧へ戻るときにつながる）
 
-> **カードに静的に名前を付けない。**
-> クリックしていないカードの見出しまで「出ていく要素」として残り、新しいページの上に重なって薄れていく。
-> root のクロスフェード（0.2s）より `post-title`（0.3s）が長いので、記事の本文の上に他の記事のタイトルが居残る。
+> **`view-transition-name` を静的に付けない。**
+> - カードに付けると、クリックしていないカードの見出しまで「出ていく要素」として残り、
+>   新しいページの上に重なって薄れていく（root の 0.2s より `post-title` の 0.3s が長い）
+> - 名前付きの要素は、開いたサイドメニュー（top layer。root の画像に含まれる）より上に描かれる。
+>   ヘッダーや h1 に付けっぱなしだと、メニューの上に一瞬浮く
 >
 > 1ページに同じ `view-transition-name` が2つあると、そのページへの遷移は丸ごと飛ばされる。
 > スクリプトは1つ付けたら止める。静的に付く分は `scripts/build.check.mjs` が検査している。
+
+> **サイドメニューが開いているときは、離れる側も入る側も何も切り出さない。**
+> 開いていたかは離れる側しか知らないので、`sessionStorage` の `view-transition-plain` で入る側に渡す。
+> 入る側だけに名前が付くと、新しいヘッダーが古いメニューの上に浮く。
 
 > **`pagereveal` は最初の描画の前に来る。** 受けるスクリプトは `<head>` の同期スクリプトに置く。
 > `client.ts`（async の module）では間に合わない。
