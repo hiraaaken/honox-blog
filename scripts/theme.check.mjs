@@ -385,32 +385,45 @@ heading("先読み・bfcache からの表示");
   check(dom.checked() === "true,false,false,true,false,false", "radio も合わせる", dom.checked());
 }
 
-heading("即座に切り替える");
+heading("View Transition");
 
 {
   const dom = mount({ viewTransitions: true });
   dom.ready();
   dom.click("dark");
-  check(dom.attribute === "dark", "クリックした瞬間に切り替わる", "同期で data-theme を書く");
+  check(dom.pendingTransitions === 1, "対応していれば使う", "startViewTransition を1回呼ぶ");
+  check(dom.attribute === null, "callback 前は DOM を触らない", "描画は次フレーム");
+
+  // callback が遅れても current は同期で進んでいる＝連打しても巻き戻らない
+  dom.click("light");
+  dom.flush();
   check(
-    dom.pendingTransitions === 0,
-    "View Transition を使わない",
-    "ヘッダーがメニューの上に浮くため",
+    dom.attribute === "light" && dom.stored === "light",
+    "callback が遅れても連打が壊れない",
+    "current は同期で確定させている",
   );
   check(
     dom.switchingDuringFlush === true,
-    "切り替えの瞬間は transition を止める",
+    "塗り替えの瞬間は transition を止める",
     "data-theme-switching",
   );
   check(dom.switching === false, "止めたままにしない", "スタイル確定後に外す");
+}
 
-  dom.click("light");
-  dom.click("system");
+{
+  const dom = mount({ viewTransitions: true, reducedMotion: true });
+  dom.click("dark");
   check(
-    dom.attribute === null && dom.stored === "system",
-    "連打しても最後の選択が残る",
-    dom.attribute === null ? "属性なし" : String(dom.attribute),
+    dom.pendingTransitions === 0 && dom.attribute === "dark",
+    "動きを減らす設定なら使わない",
+    "prefers-reduced-motion: reduce",
   );
+}
+
+{
+  const dom = mount({ viewTransitions: false });
+  dom.click("dark");
+  check(dom.attribute === "dark", "非対応ブラウザでも切り替わる", "startViewTransition が無い場合");
 }
 
 /* ── 到達経路（検査が通るのに壊れていた状態を防ぐ） ─────────── */
@@ -466,13 +479,15 @@ check(
 // 裸のグローバルを掴むと検査が偽 DOM を差し込めなくなる
 {
   const body = themeSource.slice(themeSource.indexOf("THEME_INIT_SCRIPT"));
-  const bare = ["localStorage", "getComputedStyle", "addEventListener"].filter((name) =>
-    new RegExp(`(^|[^.\\w])${name}\\s*[.(]`, "m").test(body.replace(/window\.\w+/g, "")),
+  const bare = ["localStorage", "matchMedia", "getComputedStyle", "addEventListener"].filter(
+    (name) => new RegExp(`(^|[^.\\w])${name}\\s*[.(]`, "m").test(body.replace(/window\.\w+/g, "")),
   );
   check(
     bare.length === 0,
     "グローバルは window 経由で触る",
-    bare.length ? bare.join(", ") : "localStorage / getComputedStyle / addEventListener",
+    bare.length
+      ? bare.join(", ")
+      : "localStorage / matchMedia / getComputedStyle / addEventListener",
   );
 }
 

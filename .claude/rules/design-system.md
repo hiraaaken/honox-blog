@@ -94,18 +94,26 @@ Firefox 120・Safari 17.5）。無いとトークンが全部無効値になっ�
 `tabindex` はサーバが既定（`system`）を `0`、残りを `-1` で描き、
 保存値が違う閲覧者の分はスクリプトが読み込み時に直す。
 
-### 切り替えは一瞬で済ませる
+### 切り替えは View Transition でクロスフェードする
 
-クロスフェードは挟まない。クリックした瞬間に `data-theme` を書き換え、通信も発生しない。
+`document.startViewTransition()`（Baseline low / 2025-10-14、Chrome 111・Firefox 144・
+Safari 18）。非対応なら即座に切り替わるだけで、壊れない。通信は発生しない。
 
-その瞬間だけ `:root[data-theme-switching]` で全要素の `transition` を止める（`base.css`）。
-止めないと body・カード・タグがそれぞれの `transition` で色を追いかけ、ばらばらに切り替わる。
-`getComputedStyle` で一度スタイルを確定させてから属性を外すので、外した後に遷移は起きない。
+`prefers-reduced-motion: reduce` は**二重に**尊重する。JS 側で `startViewTransition` を
+呼ばず、CSS 側でも `::view-transition-*` のアニメーションを止める（`base.css`）。
 
-> **テーマ切り替えに View Transition を使わない。**
-> 以前は `document.startViewTransition()` でクロスフェードしていたが、モバイルでサイドメニューを
-> 開いたまま切り替えると、ヘッダーが一瞬メニューの上に浮いた。名前付きの要素（`site-header`）は、
-> 開いたメニュー（top layer。root の画像に含まれる）より上に描かれるため。
+塗り替えの瞬間だけ `:root[data-theme-switching]` で全要素の `transition` を止める（`base.css`）。
+止めないと、新しい画面の body・カード・タグがそれぞれの `transition` で色を追いかけ、
+クロスフェードが終わった後もばらばらに色が動く。
+
+> **View Transition を挟むと `data-theme` の反映が1フレーム遅れる。**
+> callback は次フレームに回るので、状態変数は callback の外で**同期に**確定させること。
+> でないと連打したとき2回目が古い値から計算して巻き戻る。
+
+> **`view-transition-name` を静的に付けない。**
+> 名前付きの要素は、開いたサイドメニュー（top layer。root の画像に含まれる）より上に描かれる。
+> ヘッダーに付けっぱなしにしていたときは、モバイルでメニューを開いたままテーマを変えると、
+> ヘッダーが一瞬メニューの上に浮いた。ページ遷移の名前は遷移の瞬間にだけ付ける（「ページ遷移」）。
 
 > **切り替えを island にしない。**
 > hono 4.11.8 以降の jsx は、`Context.Provider` の子の描画が非同期だと、値を戻すのを
