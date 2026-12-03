@@ -94,6 +94,7 @@ function mount({
   const radios = groups.flatMap((g) => g.radios);
 
   const pending = [];
+  let switchingDuringFlush = null;
   const docListeners = {};
   const winListeners = {};
   /** @type {Record<string, string>} */
@@ -130,6 +131,11 @@ function mount({
     addEventListener: (type, handler) => {
       (winListeners[type] ??= []).push(handler);
     },
+    // 切り替えの途中でスタイルを確定させたときに、transition が止まっていたかを記録する
+    getComputedStyle: () => {
+      switchingDuringFlush = "themeSwitching" in dataset;
+      return { color: "" };
+    },
   };
 
   // 実物のスクリプト文字列をそのまま走らせるのがこの検査の目的なので、eval 相当は意図どおり
@@ -152,6 +158,12 @@ function mount({
     },
     get focusedGroup() {
       return focused?.groupIndex ?? null;
+    },
+    get switchingDuringFlush() {
+      return switchingDuringFlush;
+    },
+    get switching() {
+      return "themeSwitching" in dataset;
     },
     get pendingTransitions() {
       return pending.length;
@@ -390,6 +402,12 @@ heading("View Transition");
     "callback が遅れても連打が壊れない",
     "current は同期で確定させている",
   );
+  check(
+    dom.switchingDuringFlush === true,
+    "塗り替えの瞬間は transition を止める",
+    "data-theme-switching",
+  );
+  check(dom.switching === false, "止めたままにしない", "スタイル確定後に外す");
 }
 
 {
@@ -461,13 +479,15 @@ check(
 // 裸のグローバルを掴むと検査が偽 DOM を差し込めなくなる
 {
   const body = themeSource.slice(themeSource.indexOf("THEME_INIT_SCRIPT"));
-  const bare = ["localStorage", "matchMedia", "addEventListener"].filter((name) =>
-    new RegExp(`(^|[^.\\w])${name}\\s*[.(]`, "m").test(body.replace(/window\.\w+/g, "")),
+  const bare = ["localStorage", "matchMedia", "getComputedStyle", "addEventListener"].filter(
+    (name) => new RegExp(`(^|[^.\\w])${name}\\s*[.(]`, "m").test(body.replace(/window\.\w+/g, "")),
   );
   check(
     bare.length === 0,
     "グローバルは window 経由で触る",
-    bare.length ? bare.join(", ") : "localStorage / matchMedia / addEventListener",
+    bare.length
+      ? bare.join(", ")
+      : "localStorage / matchMedia / getComputedStyle / addEventListener",
   );
 }
 
@@ -493,6 +513,12 @@ for (const value of ["light", "dark"]) {
     `:root[data-theme="${value}"]`,
   );
 }
+
+check(
+  /:root\[data-theme-switching\] \*[\s\S]{0,120}transition: none !important/.test(baseCss),
+  "切り替えの瞬間に transition を止める規則がある",
+  ":root[data-theme-switching] *",
+);
 
 check(
   /@media \(prefers-reduced-motion: reduce\)[\s\S]{0,200}::view-transition-old\(\*\)/.test(baseCss),

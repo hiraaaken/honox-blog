@@ -389,7 +389,16 @@ h3 {
   }
 }
 
-/* テーマ切り替えとページ遷移の全画面クロスフェード。
+/* テーマ切り替えの瞬間だけ遷移を止める（app/lib/theme.ts）。
+   止めないと body・カード・タグがそれぞれの transition で色を追いかけ、ばらばらに切り替わる */
+:root[data-theme-switching],
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+/* ページ遷移の全画面クロスフェード。
    既定の 0.25s は地と面が同時に入れ替わるには少し長い */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -397,11 +406,7 @@ h3 {
 }
 
 /* ヘッダーは全ページで同じなので、クロスフェードから外してその場に留める。
-   名前が無いと root と一緒に薄れて、遷移のたびにヘッダーが瞬く */
-body > header {
-  view-transition-name: site-header;
-}
-
+   名前は遷移の瞬間にだけ付ける（app/lib/view-transition.ts。静的に付けると開いたサイドメニューの上に浮く） */
 ::view-transition-group(site-header) {
   animation-duration: var(--duration-base);
 }

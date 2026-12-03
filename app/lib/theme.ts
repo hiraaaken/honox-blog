@@ -51,13 +51,26 @@ export const THEME_INIT_SCRIPT = `{
     }
   };
 
+  // 各要素の transition は塗り替えの瞬間だけ止める。残っていると body・カード・タグが
+  // それぞれの速さで色を追いかけ、ばらばらに追いつく
+  const repaint = (choice) => {
+    root.dataset.themeSwitching = "";
+    paint(choice);
+    // transition: none のままスタイルを一度確定させてから外す。外した後は値が変わらないので遷移しない
+    window.getComputedStyle(root).color;
+    delete root.dataset.themeSwitching;
+  };
+
+  // 画面全体を View Transition でクロスフェードする。
+  // ヘッダーなどに view-transition-name を静的に付けてはいけない。名前付きの要素は、開いた
+  // サイドメニュー（top layer。root の画像に含まれる）より上に描かれ、切り替えの間メニューの上に浮く
   const apply = (choice) => {
     // View Transition の callback は次フレームなので、状態はここで同期に確定させる。
     // でないと連打したとき2回目が古い current から計算してしまう
     current = choice;
     if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      document.startViewTransition(() => paint(choice));
-    else paint(choice);
+      document.startViewTransition(() => repaint(choice));
+    else repaint(choice);
   };
 
   /** この閲覧者自身の選択。別タブ発の変更は保存しないので apply() と分けている */
@@ -94,7 +107,7 @@ export const THEME_INIT_SCRIPT = `{
 
   // 先読み（Speculation Rules の prerender）や bfcache のページは、読み込みから表示まで
   // 間が空く。その間に切り替えられた分を、表示の瞬間に読み直して合わせる。
-  // ここは遷移の途中なので View Transition を挟まず即座に塗る
+  // ここは遷移の途中なので、そのまま塗る
   const resync = () => {
     const next = read();
     if (next !== current) paint((current = next));

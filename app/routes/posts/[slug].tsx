@@ -6,7 +6,7 @@ import { Tag } from "../../components/Tag";
 import { TableOfContents, MobileTOC } from "../../components/TableOfContents";
 import { PostDate } from "../../components/PostDate";
 import { css } from "hono/css";
-import { POST_TRANSITION_ATTRIBUTE, postTransitionStyle } from "@/lib/view-transition";
+import { POST_TRANSITION_ATTRIBUTE } from "@/lib/view-transition";
 
 const postLayout = css`
   max-width: var(--content-max-width);
@@ -426,7 +426,7 @@ export default createRoute(
         <div class={contentArea}>
           <article class={postArticle}>
             <header class={postHeader}>
-              <h1 class="title" style={postTransitionStyle(slug)}>
+              <h1 class="title" {...{ [POST_TRANSITION_ATTRIBUTE]: slug }}>
                 {title}
               </h1>
               <p class="description">{description}</p>
