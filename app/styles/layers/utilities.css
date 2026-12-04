@@ -1,6 +1,7 @@
 /* アイコンだけでは役割が伝わらないので、読み上げ用のテキストを残す。
-   display: none / visibility: hidden では読み上げからも消える */
-.visually-hidden {
+   display: none / visibility: hidden では読み上げからも消える。
+   フォーカスが入ったら隠さない（スキップリンクがフォーカスで現れる） */
+.visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute;
   width: 1px;
   height: 1px;

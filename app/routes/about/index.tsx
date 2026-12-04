@@ -119,7 +119,7 @@ const snsLinkClass = css`
 // ─── Introduction ──────────────────────────────────────────────────────────────
 
 const introTextClass = css`
-  font-size: clamp(var(--text-body-sm), 3vw, var(--text-body));
+  font-size: clamp(var(--text-body-sm), 0.5rem + 1.5vw, var(--text-body));
   line-height: 1.8;
 
   p + p {

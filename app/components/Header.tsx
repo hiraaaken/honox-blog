@@ -48,6 +48,19 @@ const headerClass = css`
   }
 `;
 
+/**
+ * 現在地を支援技術に伝える。そのページなら page、配下のページ（記事・タグ別）なら true。
+ * 見た目の下線もこの属性から引くので、印は1つで済む
+ */
+type AriaCurrent = (currentPath: string, href: string) => "page" | "true" | undefined;
+
+const ariaCurrent: AriaCurrent = (currentPath, href) => {
+  const path = currentPath.length > 1 ? currentPath.replace(/\/$/, "") : currentPath;
+  if (path === href) return "page";
+  if (href !== "/" && path.startsWith(`${href}/`)) return "true";
+  return undefined;
+};
+
 const navClass = css`
   display: flex;
   align-items: center;
@@ -74,6 +87,10 @@ const blandLinkClass = css`
     height: 3px;
     background-color: var(--color-primary);
     transition: width var(--duration-slow);
+
+    @media (forced-colors: active) {
+      background-color: Highlight;
+    }
   }
 
   &:hover {
@@ -85,7 +102,7 @@ const blandLinkClass = css`
     width: 100%;
   }
 
-  &[data-current="true"]::after {
+  &[aria-current]::after {
     width: 100%;
   }
 `;
@@ -137,6 +154,10 @@ const navLinkListClass = css`
       height: 3px;
       background-color: var(--color-primary);
       transition: width var(--duration-slow);
+
+      @media (forced-colors: active) {
+        background-color: Highlight;
+      }
     }
 
     &:hover {
@@ -148,7 +169,7 @@ const navLinkListClass = css`
       width: 100%;
     }
 
-    &[data-current="true"]::after {
+    &[aria-current]::after {
       width: 100%;
     }
   }
@@ -236,9 +257,13 @@ const hamburgerMenuClass = css`
         height: 3px;
         background-color: var(--color-primary);
         transition: width var(--duration-slow);
+
+        @media (forced-colors: active) {
+          background-color: Highlight;
+        }
       }
 
-      &[data-current="true"]::after {
+      &[aria-current]::after {
         width: 100%;
       }
 
@@ -271,22 +296,22 @@ export const Header = ({ currentPath }: { currentPath: string }) => {
   return (
     <header class={headerClass}>
       <nav class={navClass}>
-        <a href="/" class={blandLinkClass} data-current={currentPath === "/" ? "true" : "false"}>
+        <a href="/" class={blandLinkClass} aria-current={ariaCurrent(currentPath, "/")}>
           hiraaaken.dev
         </a>
         <ul class={navLinkListClass}>
           <li>
-            <a href="/posts" data-current={currentPath.startsWith("/posts") ? "true" : "false"}>
+            <a href="/posts" aria-current={ariaCurrent(currentPath, "/posts")}>
               Posts
             </a>
           </li>
           <li>
-            <a href="/tags" data-current={currentPath.startsWith("/tags") ? "true" : "false"}>
+            <a href="/tags" aria-current={ariaCurrent(currentPath, "/tags")}>
               Tags
             </a>
           </li>
           <li>
-            <a href="/about" data-current={currentPath.startsWith("/about") ? "true" : "false"}>
+            <a href="/about" aria-current={ariaCurrent(currentPath, "/about")}>
               About
             </a>
           </li>
@@ -313,17 +338,17 @@ export const Header = ({ currentPath }: { currentPath: string }) => {
         </button>
         <ul>
           <li>
-            <a href="/posts" data-current={currentPath.startsWith("/posts") ? "true" : "false"}>
+            <a href="/posts" aria-current={ariaCurrent(currentPath, "/posts")}>
               Posts
             </a>
           </li>
           <li>
-            <a href="/tags" data-current={currentPath.startsWith("/tags") ? "true" : "false"}>
+            <a href="/tags" aria-current={ariaCurrent(currentPath, "/tags")}>
               Tags
             </a>
           </li>
           <li>
-            <a href="/about" data-current={currentPath.startsWith("/about") ? "true" : "false"}>
+            <a href="/about" aria-current={ariaCurrent(currentPath, "/about")}>
               About
             </a>
           </li>

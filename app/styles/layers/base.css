@@ -329,11 +329,20 @@
   navigation: auto;
 }
 
+/* 動きを減らす設定ではページ遷移ごと止める。アニメーションを消すだけだと
+   スナップショットは撮られ、pageswap / pagereveal で名前付けも走る */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
 /* ベーススタイル */
 body {
   font-family: var(--font-sans);
   background-color: var(--color-background);
   color: var(--color-foreground);
+  font-size: var(--text-body);
   word-break: auto-phrase;
   margin: 0;
   padding: 0;
@@ -343,7 +352,7 @@ body {
     --scroll-position-delayed 0.3s var(--ease-standard);
   --scroll-direction: sign(calc(var(--scroll-position) - var(--scroll-position-delayed)));
   line-height: 1.6;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -377,15 +386,15 @@ h3 {
 /* Mobile Typography */
 @media (max-width: 768px) {
   h1 {
-    font-size: var(--size-600);
+    font-size: var(--text-2xl);
   }
 
   h2 {
-    font-size: var(--size-500);
+    font-size: var(--text-xl);
   }
 
   h3 {
-    font-size: var(--size-450);
+    font-size: var(--text-lg);
   }
 }
 

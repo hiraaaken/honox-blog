@@ -526,6 +526,14 @@ check(
   "CSS 側でもアニメーションを止める",
 );
 
+check(
+  /@media \(prefers-reduced-motion: reduce\)\s*\{\s*@view-transition\s*\{\s*navigation: none/.test(
+    baseCss,
+  ),
+  "ページ遷移も reduced-motion では起こさない",
+  "@view-transition { navigation: none }",
+);
+
 // CSS からは定数を参照できないので3箇所に直書きされる。ずれると黙って壊れる
 const SPELLED_IN = {
   "app/lib/theme.ts": /\[data-theme-option\]/,

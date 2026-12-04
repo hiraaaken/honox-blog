@@ -12,6 +12,15 @@ const INVALID = /[^\p{L}\p{N}_-]/gu;
 /** 記事の h1・カード・前後の記事に付ける属性。名前は遷移の瞬間にスクリプトが付ける */
 export const POST_TRANSITION_ATTRIBUTE = "data-post-transition";
 
+/**
+ * main を読み終えるまで最初の描画を待たせる。`POST_TRANSITION_SCRIPT` が pagereveal で名前を付ける
+ * ヘッダーと記事は、これで必ず DOM にある。無いと先読みしていない遷移で見つからず、形がつながらない。
+ *
+ * hono/jsx は `<link>` の `blocking` を捨てる（React 19 互換）。JSX で書くと `blocking` の無い
+ * `rel="expect"` が出て何も待たないので、文字列のまま出す。id は `_renderer.tsx` の `<main>` と揃える。
+ */
+export const RENDER_BLOCKING_EXPECT = '<link rel="expect" href="#main-content" blocking="render">';
+
 export const postTransitionName: PostTransitionName = (slug) =>
   `post-${slug.replace(INVALID, "_")}`;
 
