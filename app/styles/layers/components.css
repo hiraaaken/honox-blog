@@ -9,6 +9,11 @@
   --header-border: var(--border-width-thin) solid var(--color-header-border);
   --header-shadow: 0 2px 0 var(--color-header-shadow);
 
+  /* --- Skip link --- */
+  /* フォーカスされた瞬間だけ浮く。ツールチップと同じく反転面に置く */
+  --color-skip-link-background: var(--inverse);
+  --color-skip-link-foreground: var(--on-inverse);
+
   /* --- Card --- */
   --color-card-background: var(--surface);
   --color-card-background-hover: light-dark(oklch(0.94 0 90), oklch(0.4 0.014 285));
@@ -110,17 +115,18 @@
 
   /* --- Hero（キネティック・タイポグラフィ。design-system.md） --- */
   --hero-padding-top: clamp(6.5rem, 11vw, 9rem);
-  --hero-title-font-size: clamp(2.75rem, 9vw, 104px);
-  --hero-description-font-size: clamp(var(--text-sm), 1.4vw, var(--text-lg));
+  /* 文字の clamp の中央は rem + vw。vw だけだとブラウザのズームで大きくならない（WCAG 1.4.4） */
+  --hero-title-font-size: clamp(2.75rem, 1.5rem + 6vw, 6.5rem);
+  --hero-description-font-size: clamp(var(--text-sm), 0.75rem + 0.4vw, var(--text-lg));
   --hero-letter-spacing: -0.045em;
   --hero-line-height: 0.92;
   --hero-mascot-size: clamp(150px, 22vw, 280px);
 
   /* 帯を流す舞台の高さ。マスコットの足元はここに沈む */
   --hero-band-zone: clamp(10rem, 21vw, 15rem);
-  --hero-band-text-lg: clamp(2rem, 4.2vw, 3.4rem);
-  --hero-band-text-md: clamp(1.4rem, 3vw, 2.5rem);
-  --hero-band-text-xl: clamp(4.5rem, 12vw, 9.5rem);
+  --hero-band-text-lg: clamp(2rem, 1rem + 3vw, 3.4rem);
+  --hero-band-text-md: clamp(1.4rem, 0.75rem + 2.2vw, 2.5rem);
+  --hero-band-text-xl: clamp(4.5rem, 2rem + 9vw, 9.5rem);
 
   --kinetic-band-ink-bg: var(--band-ink);
   --kinetic-band-ink-fg: var(--band-paper);
@@ -184,6 +190,27 @@
 :root[data-theme="dark"] [data-theme-option="dark"] {
   background-color: var(--color-theme-switch-selected-background);
   color: var(--color-theme-switch-selected-foreground);
+
+  /* 選択中は面の塗りだけで示している。強制カラーでは塗りがシステム色に置き換わり、
+     どれが選ばれているか分からなくなるので、システム色で塗り直す */
+  @media (forced-colors: active) {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* ヘッダーのナビを飛ばして本文へ。隠すのは .visually-hidden（utilities）で、
+   フォーカスされるとそちらが外れてここが効く */
+.skip-link {
+  position: fixed;
+  top: var(--spacing-sm);
+  left: var(--spacing-sm);
+  z-index: 100;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--round-md);
+  background-color: var(--color-skip-link-background);
+  color: var(--color-skip-link-foreground);
+  font-weight: var(--font-semibold);
 }
 
 [role="group"]:has([data-theme-option]) {

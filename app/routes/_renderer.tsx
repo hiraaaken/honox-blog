@@ -5,7 +5,7 @@ import RssIcon from "@/components/ui/RssIcon";
 import { css, Style } from "hono/css";
 import { raw } from "hono/html";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
-import { POST_TRANSITION_SCRIPT } from "@/lib/view-transition";
+import { POST_TRANSITION_SCRIPT, RENDER_BLOCKING_EXPECT } from "@/lib/view-transition";
 import {
   DEFAULT_DESCRIPTION,
   SITE_NAME,
@@ -94,6 +94,8 @@ export default jsxRenderer(
           <script>{raw(THEME_INIT_SCRIPT)}</script>
           {/* 遷移の両端の記事にだけ view-transition-name を付ける。pagereveal に間に合うよう同期で */}
           <script>{raw(POST_TRANSITION_SCRIPT)}</script>
+          {/* main を読み終えるまで最初の描画を待つ。JSX で書くと blocking が捨てられる */}
+          {raw(RENDER_BLOCKING_EXPECT)}
           <link rel="icon" href="/icon.png" type="image/png" />
           <title>{pageTitle}</title>
           <meta name="description" content={pageDescription} />
@@ -141,9 +143,14 @@ export default jsxRenderer(
           <Style />
         </head>
         <body>
+          <a href="#main-content" class="skip-link visually-hidden">
+            本文へ移動
+          </a>
           <Header currentPath={currentPath} />
 
-          <main class={mainClass}>{children}</main>
+          <main id="main-content" class={mainClass}>
+            {children}
+          </main>
 
           <footer class={footerClass}>
             <p>&copy; {new Date().getFullYear()} hiraaaken All rights reserved.</p>

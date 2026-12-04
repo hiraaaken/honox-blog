@@ -97,14 +97,14 @@
 
   /* --- Typography: Size Scale --- */
   --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 2rem;
-  --text-4xl: 2.5rem;
-  --text-5xl: 3rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.1875rem;
+  --text-2xl: 1.375rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 2.75rem;
 
   /* --- Typography: Semantic Sizes --- */
   --text-body: var(--text-md);
@@ -209,11 +209,12 @@
 
   /* --- Typography: Responsive Font Sizes --- */
   /* 記事タイトル用 */
-  --text-responsive-title: clamp(var(--size-600), 4vw, var(--size-1000));
-  --text-responsive-title-mobile: clamp(var(--size-700), 7vw, var(--size-900));
+  /* 中央は rem + vw。vw だけだとブラウザのズームで大きくならない（WCAG 1.4.4） */
+  --text-responsive-title: clamp(1.375rem, 1rem + 1.6vw, 2.25rem);
+  --text-responsive-title-mobile: clamp(1.5rem, 1rem + 2.6vw, 2rem);
 
   /* 記事本文。幅に対する制御点はここ一つで、見出しはこれに対する比率で決まる */
-  --text-article-body: clamp(var(--size-400), 0.9rem + 0.3vw, var(--size-450));
+  --text-article-body: clamp(0.9375rem, 0.85rem + 0.25vw, 1.0625rem);
 
   /* コンテンツ見出し用（h1-h4）。本文サイズに対する比率で持つ */
   --text-article-h1: 2.25em;
@@ -297,9 +298,7 @@
 /* Mobile Typography */
 @media (max-width: 768px) {
   :root {
-    --text-sm: var(--size-350);
-    --text-md: var(--size-400);
-    --text-lg: var(--size-500);
+    --text-lg: 1.125rem;
   }
 }
 

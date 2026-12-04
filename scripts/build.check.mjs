@@ -19,6 +19,10 @@
  *    同じ名前が2つあると、そのページへの View Transition は丸ごと飛ばされる。
  *    遷移が普通の画面切り替えに戻るだけで、エラーはコンソールにしか出ない。
  *
+ *    あわせて、rel="expect" blocking="render" で main を待っているか。待たないと pagereveal の
+ *    時点でヘッダーや h1 が無く、名前を付けられずに形がつながらない。hono/jsx は blocking を
+ *    黙って捨てるので、ソースではなく出力を見る。
+ *
  * 4. 描画を止める読み込みが直列になっていないか / ハッシュ付き資産がキャッシュされるか
  *    CSS 内の外部 @import は index.css を読み終えるまで始まらない。
  *    /static/ に immutable が付かないと、遷移のたびに CSS の再検証で1往復待つ。
@@ -116,6 +120,26 @@ for (const { name: page, html } of pages) {
     .filter((n) => n !== "none");
   const dup = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
   check(dup.length === 0, page, dup.length ? `重複: ${dup.join(", ")}` : `${names.length} 個`);
+}
+
+heading("pagereveal の前に名前を付ける要素が揃っているか");
+
+// rel="expect" の blocking は hono/jsx が黙って捨てる。ソースではなく出力を見る
+for (const { name: page, html } of pages) {
+  const expect = html.match(/<link rel="expect" href="#([^"]+)"[^>]*>/);
+  const blocking = /blocking="render"/.test(expect?.[0] ?? "");
+  const target = expect && new RegExp(`\\bid="${expect[1]}"`).test(html);
+  check(
+    Boolean(expect && blocking && target),
+    page,
+    !expect
+      ? 'rel="expect" が無い'
+      : !blocking
+        ? 'blocking="render" が無い'
+        : !target
+          ? `#${expect[1]} が無い`
+          : `#${expect[1]}`,
+  );
 }
 
 // ─── 4. 読み込み ─────────────────────────────────────────────────────────────

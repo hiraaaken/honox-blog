@@ -8,7 +8,7 @@ interface TableOfContentsProps {
 const tocContainer = css`
   position: sticky;
   top: 6rem;
-  max-height: calc(100vh - 10rem);
+  max-height: calc(100dvh - 10rem);
   overflow-y: auto;
   padding: var(--toc-padding);
   background: var(--color-card-background);
@@ -74,6 +74,12 @@ const tocItemH2 = css`
   a:target-current {
     color: var(--toc-selected-item-color);
     background-color: var(--color-primary);
+
+    /* 背景だけで示しているので、強制カラーでは他の項目と見分けがつかなくなる */
+    @media (forced-colors: active) {
+      color: HighlightText;
+      background-color: Highlight;
+    }
   }
 `;
 
@@ -120,6 +126,12 @@ const tocItemH3 = css`
   a:target-current {
     color: var(--toc-selected-item-color);
     background-color: var(--color-primary);
+
+    /* 背景だけで示しているので、強制カラーでは他の項目と見分けがつかなくなる */
+    @media (forced-colors: active) {
+      color: HighlightText;
+      background-color: Highlight;
+    }
   }
 `;
 
