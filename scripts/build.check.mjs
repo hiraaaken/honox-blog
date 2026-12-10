@@ -30,6 +30,10 @@
  * 5. 公開記事がすべて静的 HTML になっているか / 内部リンクの行き先が静的に在るか
  *    ssgParams の漏れは、そのページだけ Worker に落ちて動くので気づけない。
  *    逆に静的ページが Worker 前提のリンク（?year= など）を持つと、クエリは Worker に届かない。
+ *
+ * 6. Worker で描くページが静的化されていないか
+ *    /lab/streaming は待ち時間を見せる実験ページ。disableSSG() が効かないと、中身まで揃った
+ *    静的 HTML が Worker より先に返り、ストリーミングが起きない。見た目は普通に表示されるので気づけない。
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -200,6 +204,19 @@ for (const { name: page, html } of pages) {
     page,
     broken.length ? `静的に無い: ${broken.join(", ")}` : `${hrefs.length} 個`,
   );
+}
+
+// ─── 6. Worker で描くページ ──────────────────────────────────────────────────
+
+heading("Worker で描くページが静的化されていないか");
+
+/** disableSSG() を付けたページ。Workers Assets の html_handling で引かれうるファイル名をすべて見る */
+const WORKER_PAGES = ["/lab/streaming", "/lab/streaming/suspense"];
+
+for (const path of WORKER_PAGES) {
+  const files = [resolveStatic(path), `${path.replace(/^\//, "")}/index.html`];
+  const found = files.filter((file) => existsSync(join(DIST, file)));
+  check(found.length === 0, path, found.length ? `静的に在る: ${found.join(", ")}` : "Worker");
 }
 
 console.log();

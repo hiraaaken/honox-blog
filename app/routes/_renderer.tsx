@@ -19,12 +19,19 @@ import {
 const FONT_STYLESHEET =
   "https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,100..900;1,100..900&family=Noto+Sans+JP:wght@100..900&display=swap";
 
-/** 同一オリジンのページだけ。フィードやサイトマップは描く物が無い */
+/**
+ * 同一オリジンのページだけ。フィードやサイトマップは描く物が無い。
+ * /lab/ は Worker が毎回描く実験ページ。先に裏で描くと、見せたい待ち時間が消える
+ */
 const SPECULATION_RULES = {
   prerender: [
     {
       where: {
-        and: [{ href_matches: "/*" }, { not: { href_matches: "/*.xml" } }],
+        and: [
+          { href_matches: "/*" },
+          { not: { href_matches: "/*.xml" } },
+          { not: { href_matches: "/lab/*" } },
+        ],
       },
       eagerness: "moderate",
     },
@@ -63,8 +70,18 @@ const footerLinkClass = css`
   }
 `;
 
-export default jsxRenderer(
-  ({ children, title, description, path, type, image, publishedAt, updatedAt }, c) => {
+/** jsxRenderer に渡せるオプションのうち、ここで使うもの */
+interface DocumentRendererOptions {
+  /** Suspense を使うページ用。true にすると後から届く部分をストリーミングで送る */
+  stream?: boolean;
+}
+
+/**
+ * 全ページ共通の HTML。既定（このファイルの default）はストリーミングしない。
+ * Suspense を使うページはルート側で `createDocumentRenderer({ stream: true })` を挟んで上書きする
+ */
+export const createDocumentRenderer = (options?: DocumentRendererOptions) =>
+  jsxRenderer(({ children, title, description, path, type, image, publishedAt, updatedAt }, c) => {
     const currentPath = c.req.path;
 
     const pageTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
@@ -161,5 +178,6 @@ export default jsxRenderer(
         </body>
       </html>
     );
-  },
-);
+  }, options);
+
+export default createDocumentRenderer();

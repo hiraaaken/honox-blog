@@ -41,6 +41,7 @@ Node と pnpm のバージョンは `vp` が `package.json` の `devEngines.runt
 - 動的ルート（`[slug]` など）には `ssgParams` を付ける。付け忘れても Worker に落ちて動くので気づけない（`check:build` が検出する）
 - **クエリで出し分けない。** `/posts?year=…` は `dist/posts.html` が返り、クエリは Worker に届かない。パスにする（例: `/archive/2026/08`）
 - **描画時の `new Date()` はビルド時刻になる。** 閲覧時刻で決めたいもの（NEW ラベルなど）はクライアントで決める（`app/lib/new-post.ts` → `app/client.ts`）
+- **例外は `/lab/streaming` 配下だけ。** out-of-order streaming の実験ページで、`disableSSG()` で静的化から外し、Worker がリクエストのたびに描く（`check:build` が静的化されていないことを見る）。Speculation Rules の先読みからも外している（先に描くと待ち時間が見えない）
 
 ### 整形の対象外
 
