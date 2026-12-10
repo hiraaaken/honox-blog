@@ -46,7 +46,8 @@ const SlotContent = async ({ name }: { name: string }) => {
       );
     }
     default:
-      return null;
+      // async なコンポーネントは null を返すと JSX として使えない（TS2786）
+      return <></>;
   }
 };
 
