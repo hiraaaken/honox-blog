@@ -2,7 +2,7 @@ import { createRoute } from "honox/factory";
 import { disableSSG } from "hono/ssg";
 import { Suspense } from "hono/jsx/streaming";
 import { LabPage, LabSlotCard, LabSlotFallback } from "@/components/lab/LabPage";
-import { LabSlotBody } from "@/components/lab/LabSlotBody";
+import { getRecentPosts, LabSlotBody } from "@/components/lab/LabSlotBody";
 import { LAB_SLOTS } from "@/lib/lab-streaming";
 import { createDocumentRenderer } from "@/routes/_renderer";
 
@@ -13,8 +13,9 @@ import { createDocumentRenderer } from "@/routes/_renderer";
  * インラインの `<script>` と一緒に届いて、そのスクリプトが差し替える。
  * 共通のレンダラーはストリーミングしないので、このページだけ stream: true で上書きする。
  */
-export default createRoute(disableSSG(), createDocumentRenderer({ stream: true }), (c) => {
+export default createRoute(disableSSG(), createDocumentRenderer({ stream: true }), async (c) => {
   const startedAt = Date.now();
+  const recentPosts = await getRecentPosts();
   c.header("Cache-Control", "no-store");
 
   return c.render(
@@ -22,7 +23,7 @@ export default createRoute(disableSSG(), createDocumentRenderer({ stream: true }
       {LAB_SLOTS.map((slot) => (
         <LabSlotCard key={slot.name} slot={slot}>
           <Suspense fallback={<LabSlotFallback />}>
-            <LabSlotBody slot={slot} startedAt={startedAt} />
+            <LabSlotBody slot={slot} startedAt={startedAt} recentPosts={recentPosts} />
           </Suspense>
         </LabSlotCard>
       ))}
