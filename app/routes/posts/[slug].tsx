@@ -5,8 +5,12 @@ import { getPostBySlug, getAdjacentPosts } from "../../lib/post";
 import { Tag } from "../../components/Tag";
 import { TableOfContents, MobileTOC } from "../../components/TableOfContents";
 import { PostDate } from "../../components/PostDate";
+import { CodePen } from "@/components/CodePen";
 import { css } from "hono/css";
 import { POST_TRANSITION_ATTRIBUTE } from "@/lib/view-transition";
+
+/** 記事の MDX で import 無しに使えるコンポーネント */
+const mdxComponents = { CodePen };
 
 const postLayout = css`
   max-width: var(--content-max-width);
@@ -441,7 +445,7 @@ export default createRoute(
             </header>
             <MobileTOC headings={headings} />
             <section class={postContent}>
-              <Content />
+              <Content components={mdxComponents} />
             </section>
           </article>
           <TableOfContents headings={headings} />

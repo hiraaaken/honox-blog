@@ -16,8 +16,9 @@ export interface FrontMatter {
   draft?: boolean;
 }
 
-/** MDXコンポーネント型 */
-export type MDXComponent = FC;
+/** MDXコンポーネント型。`components` で本文から使えるコンポーネントを渡す */
+// oxlint-disable-next-line typescript/no-explicit-any -- 渡すコンポーネントごとに props が違う
+export type MDXComponent = FC<{ components?: Record<string, FC<any>> }>;
 
 /** 見出し情報（TOC用） */
 export interface Heading {
