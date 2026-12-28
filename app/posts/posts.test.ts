@@ -3,6 +3,7 @@
 import { jsx } from "hono/jsx";
 import { describe, expect, test } from "vite-plus/test";
 import type { MDXModule } from "@/types";
+import { mdxComponents } from "@/lib/mdx-components";
 import { extractSlugFromPath, getPostBySlug, getPosts } from "@/lib/post";
 
 const modules = import.meta.glob<MDXModule>("/app/posts/**/*.mdx", { eager: true });
@@ -10,7 +11,7 @@ const modules = import.meta.glob<MDXModule>("/app/posts/**/*.mdx", { eager: true
 /** 本文を実際に描画した HTML。コードブロック内の "# " などに惑わされない */
 const renderBody = async (mod: MDXModule) => {
   if (!mod.default) return "";
-  return String(await jsx(mod.default, {}).toString());
+  return String(await jsx(mod.default, { components: mdxComponents }).toString());
 };
 
 const entries = Object.entries(modules).map(([path, mod]) => ({

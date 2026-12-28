@@ -56,6 +56,8 @@ export default defineConfig({
           rehypeShiki,
           {
             theme: "github-dark",
+            // <code class="language-js"> を付ける。DemoSplit がこれでタブ（HTML / CSS / JS）に振り分ける
+            addLanguageClass: true,
           },
         ],
       ],

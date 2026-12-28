@@ -71,6 +71,9 @@ const ISLANDS = {
   TechStackTag: /\bid="tooltip-/g,
   InfoTooltip: /\bid="info-tooltip-/g,
   MotionToggle: /\bid="motion-toggle"/g,
+  TypedOmFontSize: /\bdata-demo="typed-om-font-size"/g,
+  TypedOmConvert: /\bdata-demo="typed-om-convert"/g,
+  TypedOmComputed: /\bdata-demo="typed-om-computed"/g,
 };
 
 const islandFiles = readdirSync(join(ROOT, "app/islands"))

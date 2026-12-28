@@ -1,0 +1,542 @@
+---
+title: "CSS Typed OM — CSS の値を「文字列」ではなく「オブジェクト」で扱う"
+publishedAt: 2026-12-23
+tags: ["CSS", "JavaScript", "フロントエンド"]
+description: "Firefox 161 で主要ブラウザがそろった CSS Typed OM について、CSS の値の型、CSSOM が値を文字列で渡していたことの何が困るのか、Typed OM で何が変わるのか、結局いつ使うのかを調べてまとめました。"
+draft: true
+---
+
+2026年11月24日にリリースされた Firefox 161 にて、CSS Typed OM が実装されたことによって、主要ブラウザすべてで CSS Typed OM が使えるようになったと聞きました。  
+Chrome では、2018年の Chrome 66 で実装された機能とのことで、Baseline に乗るのに結構時間がかかっていたみたいですね。
+
+と言っても自分は CSS Typed OM がなんのこっちゃよく分かっていないので、これを機に情報をまとめることにしました。
+
+## CSS Typed OM って何？
+
+ひとことで言うと、**CSS の値を、文字列ではなく型を保ったオブジェクトとして JavaScript で扱えるようにする API** です。
+
+たとえば `width: 320px` は、`"320px"` という文字列ではなく、数値の `320` と単位の `"px"` を別々に持つ `CSSUnitValue` というオブジェクトとして受け取れます。
+
+```js
+el.attributeStyleMap.get('width'); // CSSUnitValue { value: 320, unit: "px" }
+```
+
+…と言われても、「CSS の値の型って何？」「これまでは文字列だったの？」と疑問が出てきたので、順番に調べてみました。
+
+## そもそも CSS の値の「型」って？
+
+CSS の値にも、長さ（`<length>`）、割合（`<percentage>`）、角度（`<angle>`）といった**種類（型）**があります。`width` は長さか割合を、`rotate` は角度を受け取る、というように、どのプロパティがどの型を受け取るかは仕様で決まっています。  
+ここでいう型は CSS の世界のもので、JS の `number` や `string` とは別物です。
+
+### 型はプロパティの文法で決まっている
+
+CSS の仕様（CSS Values and Units）では、値の種類を `<length>` のように山括弧で書き、**value type** と呼びます。各プロパティは、どの型を受け取るかを文法で決めています。
+
+以下は一例…
+
+```
+width:   auto | <length-percentage> | min-content | max-content | ...
+rotate:  none | <angle> | ...
+opacity: <number> | <percentage>
+```
+
+主な型は次のとおりです。
+
+| 型 | 中身 | 例 |
+|---|---|---|
+| `<number>` | 単位のない数 | `0.5`、`2` |
+| `<percentage>` | 割合 | `50%` |
+| `<length>` | 長さ（数値＋長さの単位） | `10px`、`2em`、`50vw` |
+| `<angle>` | 角度（数値＋角度の単位） | `45deg`、`0.5turn` |
+| `<time>` | 時間 | `200ms`、`1s` |
+| `<length-percentage>` | 長さか割合のどちらか | `10px`、`50%`、`calc(50% - 10px)` |
+
+### 単位が型を決める
+
+`10px` と `10deg` は、どちらも「数値＋単位」という形をしています。でも型は違います。  
+`<length>` には、`px` や `em` などの異なる単位が含まれます。`px` と `in` のような絶対単位どうしなら互いに変換できますが、`em` のような相対単位は、フォントサイズなどの文脈がないと px に直せません。  
+JS の `number` から見ると、単位まで含めて区別する CSS の型はずっと細かいものです。
+
+### キーワードは型ではなく、値そのもの
+
+`width: auto` の `auto` や `display: block` の `block` のように、決められた単語をそのまま書く値を**キーワード**と呼びます。`inherit` や `initial` のように、どのプロパティにも書けるキーワードもあります。
+
+キーワードは、`<length>` のような型とは扱いが違います。文法の中で見比べてみます。
+
+```
+width: auto | <length-percentage> | ...
+```
+
+`<length-percentage>` は「長さか割合なら何でもいい」という型です。一方の `auto` は「`auto` という単語ちょうど」を表す、値そのものです。TypeScript で言えば、`'auto' | LengthPercentage` のような**リテラル型**に近いものです。
+
+## これまではどうやって CSS の値を扱っていた？
+
+### CSSOM：CSS を JS から扱う仕組み
+
+CSS のスタイルを JS 側で扱うときは、`element.style` や `getComputedStyle()` といった API を使うのが一般的でした。これらは **CSSOM（CSS Object Model）** と呼ばれる仕組みの一部です。
+
+HTML に DOM があるように、CSS にも、スタイルシート・ルール・宣言をオブジェクトとして表すツリー状のモデルがあります。  
+そのモデルを読み書きするための窓口が `document.styleSheets` や `el.style`、`getComputedStyle()` で、ブラウザが Web API として実装しています。
+
+### 境界を越えると、値は文字列になる
+
+ここで大事なのは、CSSOM が**ブラウザの中と JavaScript の境界**にあることです。  
+ブラウザの中では、値は CSS の世界の型を保ったまま持たれています。ところが CSSOM は、この境界を越える値をすべて文字列（`string`）と定めていました。
+
+```js
+el.style.width; // "320px"（ただの文字列）
+```
+
+CSS の値の型情報が抜け落ちていたのは、この境界でした。
+
+## 文字列だと何が困るの？
+
+JavaScript で CSS の値を扱いたいのは、多くの場合、数値を計算してスタイルに戻すときだと思います。そのたびに文字列との変換が必要になります。
+
+### 読むとき：情報が落ちる
+
+`parseFloat()` で数値は取れますが、単位情報などが欠損します。  
+また、失敗してもエラーにはなりません。
+
+```js
+parseFloat('320px');            // 320  単位が消える
+parseFloat('2em');              // 2    px ではないことも消える
+parseFloat('50%');              // 50   何に対する 50% なのかが消える
+parseFloat('calc(50% - 10px)'); // NaN  そもそも 1 つの数にならない
+parseFloat('auto');             // NaN  数値ではない
+```
+
+### 書くとき：単位をくっつけ直す
+
+何かしら計算した数値は、文字列に戻し、単位をくっつけ直してから渡します。  
+ここで困るのは、`parseFloat()` が単位を捨ててしまうことです。  
+単位を残したければ、数値とは別に単位も自分で取り出す必要があり、ちょっぴり面倒です。
+
+```js
+// font-size は "2em" だった
+const size = parseFloat(el.style.fontSize); // 2
+el.style.fontSize = `${size * 1.5}px`;      // 3em のつもりが 3px になる
+```
+
+単位を取り違えても、`3px` は正しい値なのでブラウザは受け取ります。エラーは出ず、見た目だけが静かに崩れます。
+
+型が合わない値を渡した場合も同じです。`el.style.width = '45deg'` のように書くと、ブラウザはパースの時点で型が合わないと判断し、黙って捨てます。CSS の世界では型はきちんと検査されているのに、その結果が JS 側には伝わってきません。
+
+読むたびに情報を落とし、書くたびに落とした情報を自分で補う。文字列という形で型を消されていたせいで、この往復の手間がすべて開発者の側に押しつけられていました。
+
+## Typed OM ではどう扱うの？
+
+Typed OM では、境界を越える値が文字列ではなくなります。
+
+じゃあ、JavaScript 側に `length` という型を追加するのか…というとそんなやんちゃなことはしません。  
+その代わりに、CSS の値を、中身に応じて構造化したオブジェクトとして受け渡します。
+
+### 入口：StylePropertyMap
+
+値の読み書きは、`StylePropertyMap` という Map に似たオブジェクトを通して行います。入口は 3 つあります。
+
+| 入口 | 何を扱うか | 型 |
+|---|---|---|
+| `el.attributeStyleMap` | 要素のインラインスタイル（`style` 属性） | `StylePropertyMap`（読み書きできる） |
+| `rule.styleMap` | スタイルシートのルール | `StylePropertyMap`（読み書きできる） |
+| `el.computedStyleMap()` | 計算済みのスタイル | `StylePropertyMapReadOnly`（読み取り専用） |
+
+読み取りには `get()`、`getAll()`、`has()` を使います。書き込みには、`StylePropertyMap` だけが持つ `set()`、`append()`、`delete()`、`clear()` を使います。これまでの `el.style`、`rule.style`、`getComputedStyle()` に、それぞれ対応する形です。
+
+### 値：CSSStyleValue を頂点とするクラスの階層
+
+`get()` で返ってくる値は、すべて `CSSStyleValue` を基底クラスとするオブジェクトです。  
+中身の種類に応じて、別々のサブクラスになります。
+
+```
+CSSStyleValue
+├── CSSNumericValue         数値として扱える値
+│   ├── CSSUnitValue        数値と単位の組（10px、50%、0.3）
+│   └── CSSMathValue        式（calc() など）
+│       ├── CSSMathSum      足し算（calc(50% - 10px)）
+│       ├── CSSMathProduct  掛け算
+│       └── ...             CSSMathNegate、CSSMathInvert、CSSMathMin、CSSMathMax、CSSMathClamp
+├── CSSKeywordValue         キーワード（auto、none）
+├── CSSTransformValue       transform の関数の並び（translate(10px) rotate(45deg)）
+├── CSSUnparsedValue        var() を含む値（var(--gap)）
+├── CSSImageValue           画像
+└── CSSColorValue           色（仕様にはあるが、どのブラウザもまだ未対応。後述）
+```
+
+Typed OM を扱う際には以下の2 つのクラスが中心になりそうです。
+
+- **`CSSStyleValue`**
+  - すべての値の基底クラス
+  - 文字列から値を作る `CSSStyleValue.parse()` もここにあります
+- **`CSSNumericValue`** 
+  - 数値として扱える値の基底クラス  
+  - `add()`、`sub()`、`mul()`、`div()` で計算でき、`to()` で単位を変換できます。`CSSUnitValue` も `CSSMathValue` も、ここから計算の機能を受け継いでいます
+
+「CSS の値の型」で見たものと対応させると、`<length>` や `<percentage>` のような数値系の型は `CSSNumericValue` に、キーワードは `CSSKeywordValue` に入ります。
+
+### 値を作る：CSS.px() などのファクトリ関数
+
+値を作るときは、`CSS` 名前空間にあるファクトリ関数を使います。
+
+```js
+CSS.px(10);      // CSSUnitValue { value: 10, unit: "px" }
+CSS.percent(50); // CSSUnitValue { value: 50, unit: "percent" }
+CSS.deg(45);     // CSSUnitValue { value: 45, unit: "deg" }
+CSS.number(0.3); // CSSUnitValue { value: 0.3, unit: "number" }
+```
+
+### 単位を変換する：to()
+
+`CSSNumericValue` の `to()` を使うと、単位を変換できます。
+
+```js
+CSS.in(1).to('px'); // CSSUnitValue { value: 96, unit: "px" }
+CSS.em(2).to('px'); // エラー: Cannot convert to px
+```
+
+`in` から `px` への変換は、比率が決まっているのでブラウザが計算してくれます。  
+一方、`em` は「その要素のフォントサイズの何倍か」を表す単位です。  
+`CSS.em(2)` はどの要素にも結びついていない値なので、px に直せません。  
+「単位が型を決める」で見た「絶対単位どうしなら変換できるが、相対単位は文脈がないと直せない」が、そのまま API の挙動に表れています。
+
+{/* デモ（honox: app/islands/TypedOmConvert.tsx）: in / cm / deg / em などを to() で変換し、成功した結果とエラーを、読者のブラウザで並べる */}
+<DemoSplit id="convert" title="to() で単位を変換する" defaultTab="js">
+
+```html
+<table>
+  <thead>
+    <tr><th>コード</th><th>このブラウザでの結果</th></tr>
+  </thead>
+  <tbody id="results"></tbody>
+</table>
+```
+
+```css
+td:first-child code {
+  white-space: nowrap;
+}
+```
+
+```js
+// [ファクトリ関数の名前, 値, 変換先の単位]
+const cases = [
+  // 絶対単位どうし（比率が決まっている）
+  ['in', 1, 'px'], ['cm', 2.54, 'in'], ['deg', 180, 'rad'], ['turn', 0.5, 'deg'], ['s', 0.3, 'ms'],
+  // 相対単位や割合（文脈がないと決まらない）
+  ['em', 2, 'px'], ['rem', 1, 'px'], ['vw', 50, 'px'], ['percent', 50, 'px'],
+  // そもそも種類が違う
+  ['px', 10, 'deg'],
+];
+
+const tbody = document.getElementById('results');
+for (const [factory, value, unit] of cases) {
+  const row = tbody.insertRow();
+  row.insertCell().innerHTML = `<code>CSS.${factory}(${value}).to('${unit}')</code>`;
+  try {
+    const result = CSS[factory](value).to(unit);
+    row.insertCell().textContent = `CSSUnitValue { value: ${result.value}, unit: "${result.unit}" }`;
+  } catch (error) {
+    row.insertCell().textContent = `エラー: ${error.name}: ${error.message}`;
+  }
+}
+```
+
+<TypedOmConvert />
+
+</DemoSplit>
+
+{/* 確認済み（Chrome 160）: in→96px、cm(2.54)→1in、deg→rad、s(0.3)→300ms は成功。em・rem・vw・percent→px と px→deg は TypeError（Cannot convert to px）。Firefox 161・Safari は未確認 */}
+
+### 文字列のときの例を書き直す
+
+「書くとき」で見た `font-size` の例を、Typed OM で書き直してみます。
+
+```js
+// font-size は "2em"
+const size = el.attributeStyleMap.get('font-size'); // CSSUnitValue { value: 2, unit: "em" }
+el.attributeStyleMap.set('font-size', size.mul(1.5)); // 3em
+```
+
+- **読むとき**: 単位は `unit` として残っているので、情報が落ちません
+- **書くとき**: `mul()` の結果も `CSSUnitValue` なので、単位をくっつけ直す必要がありません。`em` は `em` のまま計算されます
+
+{/* デモ（honox: app/islands/TypedOmFontSize.tsx）: 同じ要素の font-size（2em）を、文字列の方法と Typed OM の方法でそれぞれ 1.5 倍し、結果（3px と 3em）を並べる */}
+<DemoSplit id="font-size" title="font-size を 1.5 倍にする" defaultTab="js">
+
+```html
+<div class="case">
+  <p>文字列（el.style）</p>
+  <div id="string-target" class="target" style="font-size: 2em">Aa</div>
+  <pre id="string-log"></pre>
+</div>
+<div class="case">
+  <p>Typed OM（attributeStyleMap）</p>
+  <div id="typed-target" class="target" style="font-size: 2em">Aa</div>
+  <pre id="typed-log"></pre>
+</div>
+<button id="grow" type="button">1.5 倍にする</button>
+```
+
+```css
+.case {
+  /* 2em の基準。本文の文字サイズに左右されないよう固定する */
+  font-size: 1rem;
+}
+.target {
+  min-height: 7rem;
+  line-height: 1;
+}
+```
+
+```js
+const stringTarget = document.getElementById('string-target');
+const typedTarget = document.getElementById('typed-target');
+
+document.getElementById('grow').addEventListener('click', () => {
+  // 文字列: 数値だけ取り出し、単位は px と決め打ちして書き戻す
+  const before = stringTarget.style.fontSize; // "2em"
+  const size = parseFloat(before);            // 2
+  stringTarget.style.fontSize = `${size * 1.5}px`;
+  document.getElementById('string-log').textContent =
+    `読んだ値: "${before}" → 書いた値: "${stringTarget.style.fontSize}"`; // "3px"
+
+  // Typed OM: CSSUnitValue のまま mul() で計算する
+  const value = typedTarget.attributeStyleMap.get('font-size'); // CSSUnitValue { value: 2, unit: "em" }
+  const next = value.mul(1.5);
+  typedTarget.attributeStyleMap.set('font-size', next);
+  document.getElementById('typed-log').textContent =
+    `読んだ値: ${value} → 書いた値: ${next}`; // 3em
+});
+```
+
+<TypedOmFontSize />
+
+</DemoSplit>
+
+つまり、これまで文字列という 1 つの箱にまとめて押し込まれていた CSS の値が、**数値・単位・式・キーワードという構造のまま**整理されて JS に出てくるようになった、ということです。
+
+型が合わない値を渡したときの振る舞いも変わります。文字列の `el.style.width = '45deg'` は黙って捨てられましたが、`set()` は例外を投げます。
+
+```js
+el.attributeStyleMap.set('width', CSS.deg(45)); // TypeError
+el.attributeStyleMap.set('widht', CSS.px(10));  // TypeError（存在しないプロパティ名）
+```
+
+CSS の世界で行われていた型の検査の結果が、ようやく JS 側に伝わるようになりました。
+
+## 結局、どんなときに使うの？
+
+ここまで調べて、いちばん気になったのがこれです。  
+今のフロントエンドは、React や Vue、Svelte で書くことが多いと思います。  
+
+### フレームワークを使っているなら、出番は少ない
+
+React で書く場合、値を管理しているのは JS の state です。
+
+```jsx
+const [width, setWidth] = useState(320);
+return <div style={{ width }} />;
+```
+
+幅を変えたければ `setWidth(width + 10)` と書けばよく、DOM から値を読み戻す必要がありません。DOM に書き出すときも、`320` という数値を `"320px"` に直すのは React がやってくれます。
+
+ただ、これは問題が消えたわけではありません。JS と CSS の橋渡しは今も文字列で、その変換をライブラリが吸収してくれているだけです。それでも、自分で parse する場面がほとんどないのは確かです。
+
+### 使いどきは値がブラウザにあるとき
+
+一方で、**CSS に書いた値**や、**ブラウザが計算して決める値**は、JS の state のどこにもありません。JS からそれを知る手段は、CSSOM を通してブラウザに聞くことだけです。  
+そして、そこで値が文字列になり、情報が落ちます。
+
+ただし、聞きたいのが「最終的に何 px になったか」なら、これまでの `getComputedStyle()` でも困りません。たとえば `font-size: clamp(1rem, 2vw, 2rem)` のような値も、ブラウザの中で計算された時点で px に直っています。返ってくるのが px だけなら、`parseFloat()` で十分です。
+
+Typed OM が本当に効くのは、**px に直る前の、CSS の型をもった値**を扱いたいときです。
+
+具体的には、次のような場面が考えられます。
+
+### 例1: CSS で決めた時間を、JS でも使う
+
+アニメーションの長さを CSS のカスタムプロパティで決めておき、JS のタイマーや Web Animations API でも同じ値を使いたいとします。
+
+```css
+@property --duration {
+  syntax: '<time>';
+  inherits: true;
+  initial-value: 300ms;
+}
+```
+
+```js
+const duration = el.computedStyleMap().get('--duration'); // CSSUnitValue { value: 0.3, unit: "s" }
+const ms = duration.to('ms').value;                       // 300
+```
+
+`@property` で型（ここでは `<time>`）を登録しておくのがポイントです。型が登録されていると、ブラウザは `300ms` と書かれても `0.3s` と書かれても、計算した値を秒（`s`）に揃えます。Typed OM は、その値を単位つきのまま渡してくれるので、`to('ms')` でそのままミリ秒に直せます。
+
+文字列で読む場合と比べてみます。
+
+- **登録していない場合**：`getComputedStyle()` は書いたままの `"300ms"` や `"0.3s"` を返します。どちらの単位なのかを自分で見分けて換算しなければなりません。
+- **登録している場合**：`getComputedStyle()` でも `"0.3s"` に揃うので、`parseFloat(...) * 1000` で読めます。ただしそれは「計算値は秒に揃う」という仕様を知っていればの話で、コードを読んだだけでは分かりません。
+
+Typed OM なら、単位が値と一緒についてくるので、そうした前提を知らなくても済みます。
+
+ちなみに、`@property` で登録していないカスタムプロパティは、`CSSUnparsedValue` という「まだ解釈されていない値」として返ってきます。ブラウザから見ると、登録されていないカスタムプロパティの中身は、ただのトークンの並びでしかないからです。
+
+{/* 確認済み（Chrome 160、Pen D）: 300ms と書くと、登録済みは CSSUnitValue { value: 0.3, unit: "s" } / "0.3s"、2000ms なら { 2, "s" } / "2s"。未登録は CSSUnparsedValue "300ms" / "300ms"（書いたまま）。仕様は Properties and Values API §2.4・§6.2。Firefox 161・Safari は未確認 */}
+
+### 例2: `50%` や `auto` を、その意味のまま読む
+
+`width: 50%` の要素を、これまでの API と Typed OM で読み比べてみます。
+
+```js
+getComputedStyle(el).width;           // "320px"（レイアウトした結果）
+el.computedStyleMap().get('width');   // CSSUnitValue { value: 50, unit: "percent" }
+```
+
+`getComputedStyle()` では、「この要素の幅は 50% と指定されている」という情報が、受け取った時点で px に直されています。`computedStyleMap()` なら、`50%` のまま読めます。`auto` も、px ではなく `auto` というキーワードとして返ってきます。
+
+{/* デモ（honox: app/islands/TypedOmComputed.tsx）: width: 50% / width: auto / font-size: 2em / transform の要素を getComputedStyle() と computedStyleMap() で読み比べる。例3 の transform の差し替えボタンも入っている */}
+<DemoSplit id="computed" title="計算された値を読み比べる" defaultTab="js">
+
+```html
+<div class="samples">
+  <div id="percent" class="sample">width: 50%</div>
+  <div id="auto" class="sample">width: auto</div>
+  <div id="em" class="sample">font-size: 2em</div>
+  <div id="transform" class="sample" style="transform: translate(10px) rotate(45deg)">transform</div>
+</div>
+
+<table>
+  <thead>
+    <tr><th>要素とプロパティ</th><th>getComputedStyle()</th><th>computedStyleMap()</th></tr>
+  </thead>
+  <tbody id="results"></tbody>
+</table>
+
+<button id="swap" type="button">回転を 90deg に差し替える</button>
+<pre id="swap-log"></pre>
+```
+
+```css
+/* 50% や auto の結果が本文の幅で変わらないように、入れ物の幅と文字サイズを決めておく */
+.samples {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  inline-size: min(100%, 30rem);
+  font-size: 0.875rem;
+}
+#percent {
+  inline-size: 50%;
+}
+#em {
+  font-size: 2em;
+}
+```
+
+```js
+// [要素の id, 読むプロパティ]
+const cases = [
+  ['percent', 'width'],
+  ['auto', 'width'],
+  ['em', 'font-size'],
+  ['transform', 'transform'],
+];
+
+// Typed OM の値を、クラス名と中身がわかる文字列にする
+const describe = (value) => {
+  if (value instanceof CSSUnitValue) return `CSSUnitValue { value: ${value.value}, unit: "${value.unit}" }`;
+  if (value instanceof CSSKeywordValue) return `CSSKeywordValue { value: "${value.value}" }`;
+  if (value instanceof CSSTransformValue) {
+    return `CSSTransformValue [${[...value].map((c) => `${c.constructor.name}(${c})`).join(', ')}]`;
+  }
+  return `${value.constructor.name} "${value}"`;
+};
+
+const render = () => {
+  const tbody = document.getElementById('results');
+  tbody.textContent = '';
+  for (const [id, property] of cases) {
+    const el = document.getElementById(id);
+    const row = tbody.insertRow();
+    row.insertCell().textContent = `#${id} の ${property}`;
+    row.insertCell().textContent = `"${getComputedStyle(el).getPropertyValue(property)}"`;
+    row.insertCell().textContent = describe(el.computedStyleMap().get(property));
+  }
+};
+
+// transform の回転だけを、添字で差し替える
+document.getElementById('swap').addEventListener('click', () => {
+  const el = document.getElementById('transform');
+  const t = el.attributeStyleMap.get('transform'); // CSSTransformValue
+  const before = describe(t);
+  t[1] = new CSSRotate(CSS.deg(90));
+  el.attributeStyleMap.set('transform', t);
+  document.getElementById('swap-log').textContent =
+    `前: ${before}\n後: ${describe(el.attributeStyleMap.get('transform'))}`;
+  render();
+});
+
+render();
+```
+
+<TypedOmComputed />
+
+</DemoSplit>
+
+{/* 確認済み（Chrome 160、Pen C）: width: 50% → "240px" / CSSUnitValue { 50, "percent" }、width: auto → "79px" / CSSKeywordValue "auto"。font-size: 2em は両方 28px（em は計算値の段階で px になる）。Firefox 161・Safari は未確認 */}
+
+### 例3: `transform` の一部だけを書き換える
+
+`transform: translate(10px) rotate(45deg)` のうち、回転だけを変えたいとします。文字列なら、正規表現で `rotate(...)` の部分を探して書き換えるしかありません。
+
+Typed OM では、`transform` は `CSSTransformValue` として返ってきます。中には `CSSTranslate` と `CSSRotate` が順に入っているので、回転だけを差し替えられます。
+
+```js
+// style="transform: translate(10px) rotate(45deg)"
+const t = el.attributeStyleMap.get('transform'); // CSSTransformValue
+t[1];                                // CSSRotate（45deg）
+t[1] = new CSSRotate(CSS.deg(90));   // 回転だけを差し替える
+el.attributeStyleMap.set('transform', t);
+```
+
+{/* 確認済み（Chrome 160、Pen C）: t[1] = new CSSRotate(CSS.deg(90)) → set 後の style 属性は "transform: translate(10px, 0px) rotate(90deg);"。Firefox 161・Safari は未確認 */}
+
+### まとめると
+
+ぶっちゃけ日常的に使う API ではないかと思います。値が JS にあるかぎり、フレームワークが文字列の変換を肩代わりしてくれます。
+
+出番があるのは、値がブラウザ側にあって、しかもその値を **CSS の型のまま**扱いたいときです。  
+そして、`@property` で型をつけたカスタムプロパティのように、値そのものを CSS 側に持たせる書き方は増えてきています。  
+CSS 側に型つきで置く値が増えるほど、JS からその値を正しく読む手段としての Typed OM の出番も、少しずつ増えていくのだと思います。
+
+## 使うときには？
+
+- **`computedStyleMap()` は `getComputedStyle()` の置き換えではありません。** 前者が返すのは「計算値（computed value）」、後者は「解決値（resolved value）」で、`width` などでは結果が変わります。画面上の実際の大きさを測りたいなら、これまでどおり `getComputedStyle()` や `getBoundingClientRect()` を使います。ちなみに `getComputedStyle()` は、名前に反して計算値を返しません。CSS の「計算値」の定義が後から変わったのに、互換性のために API の挙動を変えられなかった名残だと、CSSOM の仕様に書かれています。
+- **色のクラスはまだ使えません。** 仕様には `CSSColorValue` や `CSSRGB` などの色のクラスがありますが、2026年12月の時点では、どのブラウザもまだ対応していません。Firefox も、色の部分だけは別の設定で止めたまま出荷しています。色は当面、文字列で扱うことになります。
+- **機能検出をしましょう。** 全ブラウザで使えるようになったのはつい最近なので、古いブラウザも残っています。
+
+```js
+if ('attributeStyleMap' in HTMLElement.prototype) {
+  // Typed OM を使う
+}
+```
+
+## おわりに
+
+他ブラウザが実装しているのになかなか実装に取りかかれないというのは、この機能だけではないはずで、実装に割けるリソースにも限界がある以上難しい話です。  
+対応の優先度もあるでしょうし。  
+
+このまとめを通して、CSSOMのこととか型の話とか、普段あまり考えないことについて考えることができて個人的には楽しかったです。  
+もし `parseFloat` で `"px"` を剥がしそうになったら、Typed OM を思い出しましょう。
+
+## 参考
+
+- [CSS Typed OM Level 1（Editor's Draft）](https://drafts.css-houdini.org/css-typed-om-1/)
+- [CSSOM（Editor's Draft）](https://drafts.csswg.org/cssom/)
+- [CSS Values and Units Module Level 4](https://drafts.csswg.org/css-values-4/)
+- [CSS Properties and Values API Level 1](https://drafts.css-houdini.org/css-properties-values-api/)
+- [CSS Typed Object Model API — MDN](https://developer.mozilla.org/ja/docs/Web/API/CSS_Typed_OM_API)
+- [Working with the new CSS Typed Object Model — Chrome for Developers](https://developer.chrome.com/docs/css-ui/cssom?hl=ja)
+- [New to the web platform in November — web.dev](https://web.dev/blog/web-platform-11-2026?hl=ja)
+- [Firefox 161.0 リリースノート](https://www.firefox.com/en-US/firefox/161.0/releasenotes/)
+- [CSS Typed OM in Firefox: Ready to ride the trains — Jan Varga](https://blogs.igalia.com/jvarga/css-typed-om-in-firefox-ready-to-ride-the-trains)
