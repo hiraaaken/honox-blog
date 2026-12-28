@@ -7,6 +7,7 @@ import { TableOfContents, MobileTOC } from "../../components/TableOfContents";
 import { PostDate } from "../../components/PostDate";
 import { CodePen } from "@/components/CodePen";
 import { css } from "hono/css";
+import { withPhraseBreaks } from "@/lib/phrase-break";
 import { POST_TRANSITION_ATTRIBUTE } from "@/lib/view-transition";
 
 /** 記事の MDX で import 無しに使えるコンポーネント */
@@ -53,6 +54,11 @@ const postHeader = css`
     color: var(--post-title-color);
     margin-bottom: var(--spacing-sm);
     line-height: 1.2;
+    /* 折ってよい場所は withPhraseBreaks が決める。1行に収まらない語だけ途中で折る */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    /* 行頭の「 が字下げに見えないよう、約物の余白を詰める */
+    font-feature-settings: "palt";
     text-shadow: var(--text-outline);
 
     @media (max-width: 768px) {
@@ -86,7 +92,7 @@ const postContent = css`
   color: var(--color-foreground);
   font-family: var(--font-article);
   font-size: var(--text-article-body);
-  line-height: 1.9;
+  line-height: 1.6;
   text-autospace: normal;
   /* body の auto-phrase は文節でしか折らず、本文では行末が大きく空く。見出しだけ戻す */
   word-break: normal;
@@ -195,12 +201,6 @@ const postContent = css`
 
   p {
     margin-bottom: var(--spacing-lg);
-    text-align: justify;
-    line-height: 1.9;
-
-    @media (max-width: 480px) {
-      text-align: left;
-    }
   }
 
   a {
@@ -223,10 +223,6 @@ const postContent = css`
     @media (max-width: 480px) {
       padding-left: var(--spacing-md-lg);
     }
-  }
-
-  li {
-    line-height: 1.7;
   }
 
   blockquote {
@@ -431,7 +427,7 @@ export default createRoute(
           <article class={postArticle}>
             <header class={postHeader}>
               <h1 class="title" {...{ [POST_TRANSITION_ATTRIBUTE]: slug }}>
-                {title}
+                {withPhraseBreaks(title)}
               </h1>
               <p class="description">{description}</p>
               <div class="meta">
