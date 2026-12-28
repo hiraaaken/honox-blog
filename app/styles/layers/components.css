@@ -144,6 +144,14 @@
   /* WCAG 2.5.8 の下限ちょうど。これより小さくしない */
   --motion-toggle-size: var(--size-600);
 
+  /* --- Demo Editor --- */
+  /* 記事のコードブロック（shiki の github-dark）に揃えた、テーマ不変の色の島 */
+  --color-editor-background: #24292e;
+  --color-editor-bar: #1b1f23;
+  --color-editor-border: #444c56;
+  --color-editor-foreground: #e1e4e8;
+  --color-editor-muted: #a3adb8;
+
   /* --- Focus Ring --- */
   /* ライムは地に対してライトで 1.18 しかなく、線に単独で使うと消える。
      design-system.md「塗りが地に沈むなら、輪郭が形を定義する」に従って環を回す。
@@ -335,4 +343,125 @@
 :root:has(#motion-toggle:checked)
   :is(.kinetic-band__track, .mascot-body, .mascot-eye, .mascot-eye-closed) {
   animation-play-state: paused;
+}
+
+/* --- Typed OM demo（app/islands/TypedOm*.tsx） --- */
+/* 記事本文の p / pre / table の指定は hono/css（非レイヤー）なので、ここからは上書きできない。
+   デモの中では本文の指定が掛からない div で組み、表だけは本文の .table-wrapper をそのまま使う */
+.typed-om-demo {
+  margin: var(--spacing-xl) 0;
+  padding: var(--spacing-md);
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--round-md);
+  font-family: var(--font-sans);
+}
+
+.typed-om-demo__unsupported {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--round-sm);
+}
+
+.typed-om-demo__cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--spacing-md);
+}
+
+.typed-om-demo__case {
+  padding: var(--spacing-md);
+  border: var(--border-width-thin) solid var(--rule);
+  border-radius: var(--round-sm);
+  /* 2em はここを基準にする。本文の文字サイズが変わっても結果の数字が変わらないように固定する */
+  font-size: 1rem;
+}
+
+.typed-om-demo__case-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+}
+
+.typed-om-demo__target {
+  min-height: 7rem;
+  margin-top: var(--spacing-sm);
+  line-height: 1;
+}
+
+.typed-om-demo__log {
+  min-height: 3em;
+  margin-top: var(--spacing-sm);
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.typed-om-demo__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md);
+}
+
+.typed-om-demo__button {
+  min-height: 44px;
+  padding: 0 var(--spacing-md);
+  border: var(--border-width-thin) solid var(--color-card-border);
+  border-radius: var(--round-md);
+  background-color: var(--color-card-background);
+  color: var(--color-card-foreground);
+  box-shadow: 2px 2px 0 var(--color-card-shadow);
+  font: inherit;
+  font-size: var(--text-button);
+  font-weight: var(--font-bold);
+  cursor: pointer;
+
+  &:active {
+    box-shadow: none;
+    translate: 2px 2px;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: var(--focus-ring-halo);
+  }
+}
+
+/* 見本の箱。50% や auto の結果が本文の幅で変わらないように、入れ物の幅と文字サイズを決めておく */
+.typed-om-demo__samples {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-base);
+  inline-size: min(100%, 30rem);
+  padding: var(--spacing-base);
+  border: var(--border-width-thin) dashed var(--color-border);
+  font-size: 0.875rem;
+}
+
+.typed-om-demo__sample {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--round-sm);
+  background-color: var(--accent);
+  color: var(--on-accent);
+  line-height: 1.4;
+
+  &[data-sample="percent"] {
+    inline-size: 50%;
+  }
+
+  &[data-sample="em"] {
+    font-size: 2em;
+  }
+
+  &[data-sample="transform"] {
+    margin: var(--spacing-lg) 0 var(--spacing-lg) var(--spacing-md);
+  }
+}
+
+/* 表の1列目のコードは、途中で折り返すと読みにくい（狭いときは表ごと横にスクロールする） */
+.typed-om-demo td:first-child code {
+  white-space: nowrap;
 }
